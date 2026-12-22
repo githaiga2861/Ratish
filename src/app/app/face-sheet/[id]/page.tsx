@@ -10,14 +10,15 @@ export const metadata: Metadata = { title: "Emergency face sheet" };
 export default async function FaceSheet({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { db, resident: r, facility, allergies } = await openResident(id);
-  const [contacts, providers, diagnoses, line, place] = await Promise.all([
+  const [contacts, providers, diagnoses, line, place, meds] = await Promise.all([
     db.from("resident_contacts").select("name, relationship, phone, authority, is_emergency").eq("resident_id", id).is("removed_at", null).order("name").limit(20),
     db.from("resident_providers").select("kind, name, practice, phone, fax").eq("resident_id", id).is("removed_at", null).order("name").limit(20),
     db.from("diagnoses").select("description, icd10").eq("resident_id", id).is("removed_at", null).order("description").limit(100),
     db.rpc("resident_timeline", { p_resident: id, p_kind: "vitals" }),
     db.from("facilities").select("address_line1, city, state, postal_code").eq("id", r.facility_id).single<Record<string, string | null>>(),
+    db.from("medication_orders").select("id, drug, strength, dose, route, prn, times, prn_reason").eq("resident_id", id).eq("status", "active").order("drug").limit(200),
   ]);
-  if (contacts.error || providers.error || diagnoses.error || line.error || place.error) throw new Error("Face sheet query failed");
+  if (contacts.error || providers.error || diagnoses.error || line.error || place.error || meds.error) throw new Error("Face sheet query failed");
   const last = (line.data as { at: string; data: { void_reason: string | null; readings: { key: string; name: string; unit: string; value: number }[] } }[]).find((s) => !s.data.void_reason);
   const people = [...contacts.data].sort((a, b) => Number(b.is_emergency) - Number(a.is_emergency)), years = age(r.date_of_birth);
   const address = [place.data.address_line1, place.data.city, place.data.state, place.data.postal_code].filter(Boolean).join(", ");
@@ -39,7 +40,7 @@ export default async function FaceSheet({ params }: { params: Promise<{ id: stri
         {part("Communication and diet", <p>{[r.language && `Speaks ${r.language}`, r.diet && `Diet: ${r.diet}`, r.diet_texture && `Texture: ${r.diet_texture}`].filter(Boolean).join(". ") || "Not recorded"}</p>)}
         {part("Key care instructions", <p className="whitespace-pre-wrap">{r.care_instructions ?? "Not recorded"}</p>)}
         {part("Medical history and directives", <p className="whitespace-pre-wrap">{[r.medical_history, r.advance_directives].filter(Boolean).join("\n") || "Not recorded"}</p>, "sm:col-span-2 print:col-span-2")}
-        {part("Medications", <p>CareSync doesn’t hold medications yet. Attach the current medication record.</p>, "sm:col-span-2 print:col-span-2")}
+        {part("Medications", meds.data.length ? <ul>{meds.data.map((m) => <li key={m.id}><strong>{m.drug} {m.strength}</strong>, {m.dose}, {m.route}, {m.prn ? `as needed for ${m.prn_reason?.toLowerCase()}` : (m.times as string[]).map((t) => t.slice(0, 5)).join(", ")}</li>)}</ul> : <p>None recorded in CareSync. Attach any paper medication record.</p>, "sm:col-span-2 print:col-span-2")}
       </div>
       <p className="mt-6 text-sm">Printed from CareSync on {formatTime(new Date().toISOString(), facility.timezone)}. Check the live record for changes.</p>
     </div>

@@ -6,6 +6,8 @@ const tables: [name: string, key: string][] = [
   ["organisations", "id"], ["facilities", "id"], ["facility_settings", "facility_id"], ["residents", "id"], ["resident_assignments", "id"],
   ["resident_contacts", "id"], ["resident_providers", "id"], ["diagnoses", "id"], ["allergies", "id"], ["progress_notes", "id"], ["vital_sets", "id"], ["vital_readings", "id"],
   ["incidents", "id"], ["incident_notices", "id"], ["clinical_alerts", "id"],
+  ...["assessments", "care_plans", "care_plan_items", "signatures", "tasks", "task_completions", "documents", "wounds", "wound_checks", "behavior_logs", "delegations", "delegation_visits", "medication_orders", "dose_records", "stock_moves", "refill_requests", "med_reconciliations",
+    "family_access", "credentials", "policies", "policy_acks", "shifts", "time_off", "time_entries", "handovers", "rates", "invoices", "invoice_lines", "payments", "fund_entries", "drills", "action_plans", "inquiries", "family_updates", "messages", "visits", "form_templates", "form_entries"].map((t): [string, string] => [t, "id"]),
   ["memberships", "id"], ["subscriptions", "organisation_id"], ["subscription_payments", "id"], ["audit_log", "id"],
 ];
 

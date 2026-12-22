@@ -5,7 +5,7 @@ export interface Rule { text: string; cite: string; href: string }
 export type Faq = [question: string, answer: string][];
 export interface Module {
   slug: string; name: string; group: "Care" | "Team" | "Business" | "Oversight"; summary: string;
-  problem: string; solution: string; features: string[]; preview: Preview;
+  problem: string; solution: string; features: string[]; planned: string[]; preview: Preview;
   connects: [slug: string, how: string][]; rules?: Rule[]; faq: Faq;
 }
 export interface Industry { slug: string; name: string; headline: string; intro: string; workflows: string[]; rules: Rule[]; modules: string[]; onboarding: string[] }

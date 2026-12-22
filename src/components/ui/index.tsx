@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { AlertTriangle, CheckCircle2, CircleSlash, Info, OctagonAlert, type LucideIcon } from "lucide-react";
-import { useId, type ComponentProps, type ReactNode } from "react";
+import { useId, type ChangeEventHandler, type ComponentProps, type ReactNode } from "react";
 
 const buttonStyles = {
   primary: "bg-blue-500 text-white hover:bg-blue-600",
@@ -25,7 +25,7 @@ export function Field({ label, name, error, hint, options, rows, mark = true, ..
         {label}{mark && !props.required && <span className="font-normal text-slate-500"> (optional)</span>}
       </label>
       {options ? (
-        <select {...shared} required={props.required} defaultValue={props.defaultValue}>
+        <select {...shared} required={props.required} {...(props.value === undefined ? { defaultValue: props.defaultValue } : { value: props.value })} onChange={props.onChange as unknown as ChangeEventHandler<HTMLSelectElement>}>
           {Object.entries(options).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
         </select>
       ) : rows ? <textarea {...shared} rows={rows} required={props.required} maxLength={props.maxLength} defaultValue={props.defaultValue} className={`${shared.className} py-2.5`} /> : <input {...props} {...shared} />}

@@ -22,13 +22,13 @@ async function signIn(browser: Browser, who: string, size: { width: number; heig
   await page.getByLabel("Work email").fill(`${who}@demo.caresync.test`);
   await page.getByLabel("Password").fill("CareSync-Demo-2026");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL(/\/(mfa|app)/);
+  await page.getByRole("heading", { name: /^(Dashboard|Set up two-step|Enter your code|Two-step)/ }).or(page.getByLabel("6-digit code")).first().waitFor();
   if (page.url().includes("/mfa")) {
     let secret = (await sql("select secret from auth.mfa_factors f join auth.users u on u.id=f.user_id where u.email=$1 and f.status='verified'", [`${who}@demo.caresync.test`]))[0]?.secret;
     if (!secret) { await page.getByRole("button", { name: "Set up authenticator" }).click(); secret = await page.getByTestId("totp-secret").textContent(); }
     await page.getByLabel("6-digit code").fill(totp(secret));
     await page.getByRole("button", { name: /continue/i }).click();
-    await page.waitForURL(/\/app$/);
+    await page.waitForURL((u) => u.pathname === "/app");
   }
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   return page;

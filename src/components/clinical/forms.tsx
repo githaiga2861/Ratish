@@ -3,6 +3,7 @@ import { useState } from "react";
 import * as act from "@/app/app/clinical-actions";
 import { Alert, Choice, Field } from "@/components/ui";
 import { ActionForm } from "@/components/ui/action-form";
+import { keep } from "@/lib/offline";
 import * as C from "@/lib/clinical";
 import type { ProfileList } from "@/lib/schemas";
 
@@ -11,8 +12,15 @@ const Hidden = ({ values }: { values: Record<string, string> }) => Object.entrie
 const Check = ({ name, label, on }: { name: string; label: string; on?: boolean }) => <label className="flex min-h-10 items-center gap-2.5"><input type="checkbox" name={name} defaultChecked={on} />{label}</label>;
 const When = ({ e, label = "Time" }: { e: E; label?: string }) => <Field label={label} name="at" type="datetime-local" hint="Leave empty if it is happening now." error={e.at} />;
 
-export const NoteForm = ({ resident }: { resident: string }) => (
-  <ActionForm action={act.addNote} submit="Sign note" pendingLabel="Signing…" resetOnSuccess>{(e) => <><Hidden values={{ resident_id: resident }} />
+/** Without a connection the note waits, encrypted, on this device. The time it was written goes with it. */
+const later = async (user: string, data: FormData) => {
+  const note = Object.fromEntries([...data].map(([k, v]) => [k, String(v)]));
+  if (!note.body?.trim()) return { fields: { body: "Write a note" } };
+  await keep(user, { ...note, client_key: crypto.randomUUID(), written_at: new Date().toISOString() });
+  return { ok: "Kept on this device. The message at the top says when it has been sent." };
+};
+export const NoteForm = ({ resident, user }: { resident: string; user: string }) => (
+  <ActionForm offline={(data) => later(user, data)} action={act.addNote} submit="Sign note" pendingLabel="Signing…" resetOnSuccess>{(e) => <><Hidden values={{ resident_id: resident }} />
     <Field label="Note" name="body" rows={5} maxLength={10000} required error={e.body} />
     <Choice label="How important is it?" name="flag" options={C.flags} defaultValue="routine" error={e.flag} />
     <When e={e} label="Time it happened" /></>}</ActionForm>

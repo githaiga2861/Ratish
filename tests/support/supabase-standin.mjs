@@ -120,14 +120,14 @@ export async function startStandin(databaseUrl, port) {
   const ident = (s) => { if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error(`Unsupported identifier ${s}`); return `"${s}"`; };
   async function rest(path, method, body, claims, query, headers) {
     const params = [];
-    const p = (v) => `$${params.push(v)}`;
+    const p = (v) => `$${params.push(v && typeof v === "object" && (!Array.isArray(v) || typeof v[0] === "object") ? JSON.stringify(v) : v)}`;
     const where = () => {
       const parts = [];
       for (const [k, v] of query) {
         if (["select", "order", "limit", "columns"].includes(k)) continue;
-        const [, op, val] = v.match(/^(eq|neq|lt|gt|is)\.(.*)$/) ?? [];
+        const [, op, val] = v.match(/^(eq|neq|lt|lte|gt|gte|is)\.(.*)$/) ?? [];
         if (!op || (op === "is" && val !== "null")) throw new Error(`Unsupported filter ${k}=${v}`);
-        parts.push(op === "is" ? `${ident(k)} is null` : `${ident(k)} ${{ eq: "=", neq: "<>", lt: "<", gt: ">" }[op]} ${p(val)}`);
+        parts.push(op === "is" ? `${ident(k)} is null` : `${ident(k)} ${{ eq: "=", neq: "<>", lt: "<", lte: "<=", gt: ">", gte: ">=" }[op]} ${p(val)}`);
       }
       return parts.length ? ` where ${parts.join(" and ")}` : "";
     };
@@ -145,6 +145,7 @@ export async function startStandin(databaseUrl, port) {
         const rows = [body].flat(), keys = Object.keys(rows[0]);
         sql = `insert into ${table} (${keys.map(ident).join(",")}) values ${rows.map((r) => `(${keys.map((k) => p(r[k])).join(",")})`).join(",")}`;
       } else if (method === "PATCH") sql = `update ${table} set ${Object.entries(body).map(([k, v]) => `${ident(k)}=${p(v)}`).join(",")}${where()}`;
+      else if (method === "DELETE" && where().length) { params.length = 0; sql = `delete from ${table}${where()}`; }
       else throw new Error(`Unsupported method ${method}`);
       if (method !== "GET" && query.get("select")) sql += ` returning ${cols()}`;
     }

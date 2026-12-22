@@ -47,13 +47,13 @@ describe("schema rules that every future table must follow", () => {
       [["permissions", "role_permissions", "audit_log", "vital_types"]]);
     expect(rows).toEqual([]);
   });
-  it("never grants delete or truncate to app users, and grants anon nothing", async () => {
+  it("never grants delete or truncate to app users (draft care plan lines aside), and grants anon nothing", async () => {
     const { rows } = await db.query(`select grantee, table_name, privilege_type from information_schema.role_table_grants
-      where table_schema in ('public','app') and (grantee='anon' or (grantee='authenticated' and privilege_type in ('DELETE','TRUNCATE')))`);
+      where table_schema in ('public','app') and (grantee='anon' or (grantee='authenticated' and privilege_type in ('DELETE','TRUNCATE') and table_name<>'care_plan_items'))`);
     expect(rows).toEqual([]);
     const fns = await db.query(`select proname from pg_proc where pronamespace in ('public'::regnamespace,'app'::regnamespace)
       and has_function_privilege('anon', oid, 'execute') order by 1`);
-    expect(fns.rows).toEqual([{ proname: "preview_invitation" }, { proname: "submit_lead" }]); // invitation links and website forms
+    expect(fns.rows).toEqual(["preview_invitation", "public_facility", "request_tour", "submit_lead"].map((proname) => ({ proname }))); // invitation links and public forms
   });
   it("pins search_path on every privileged function", async () => {
     const { rows } = await db.query(`select proname from pg_proc where pronamespace in ('public'::regnamespace,'app'::regnamespace)

@@ -14,7 +14,7 @@ export async function proxy(request: NextRequest) {
     `style-src 'self' 'unsafe-inline'${pay}`,
     `img-src 'self' data:${pay}`,
     `font-src 'self'${pay}`,
-    `connect-src 'self'${pay}${dev ? " ws:" : ""}`, `frame-src 'self'${pay}`,
+    `connect-src 'self'${pay}${dev ? " ws:" : ""}`, `frame-src 'self'${pay}`, "worker-src 'self'", "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -46,4 +46,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|icon.svg|brand/).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|icon.svg|brand/|sw.js|offline.html|manifest.webmanifest).*)"] };

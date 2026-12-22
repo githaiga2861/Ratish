@@ -2,7 +2,7 @@
 
 ## Needs the founder's decision
 
-1. **Insulin supervision.** The spec's workflow 7 sets one visit at 90 days. [WAC 246-840-930](https://apps.leg.wa.gov/WAC/default.aspx?cite=246-840-930) requires supervision of delegated insulin injections at least every two weeks for the first four weeks, and at least every 90 days overall. Some DSHS forms still say weekly. An RN should confirm this before Phase 4.
+1. **Insulin supervision.** The spec's workflow 7 sets one visit at 90 days. [WAC 246-840-930](https://apps.leg.wa.gov/WAC/default.aspx?cite=246-840-930) requires supervision of delegated insulin injections at least every two weeks for the first four weeks, and at least every 90 days overall. Some DSHS forms still say weekly. The database enforces both limits.
 
 ## Decided by the founder, December 22, 2026
 
@@ -26,7 +26,7 @@
 
 ## Rule change since the spec was written
 
-Partial evacuation drills are due at least every two months, no longer every 60 days, since September 20, 2026 ([WAC 388-76-10895](https://apps.leg.wa.gov/WAC/default.aspx?cite=388-76-10895)). Phase 8 should count calendar months.
+Partial evacuation drills are due at least every two months, no longer every 60 days, since September 20, 2026 ([WAC 388-76-10895](https://apps.leg.wa.gov/WAC/default.aspx?cite=388-76-10895)). Compliance counts calendar months.
 
 ## Before the website launches
 
@@ -36,6 +36,50 @@ Partial evacuation drills are due at least every two months, no longer every 60 
 - Set `SITE_LIVE=true` so that search engines can list the site.
 - Ask people to accept the terms at sign-up, once the terms are final.
 - Articles are stored as data in `src/content/articles.ts`, not MDX.
+
+## Before real residents: what a registered nurse must review
+
+Nobody clinical has reviewed these yet. They are ordinary settings or code, so changes are quick.
+
+1. The on-time window for doses (60 minutes each side by default, in Settings).
+2. As-needed rules: the limit in 24 hours, hours between doses, and a follow-up after 60 minutes.
+3. Which orders need delegation, the delegation limits (90 days; 14 days for insulin in the first four weeks) and the rule that the LPN / Med Tech role needs delegation too.
+4. The assessment questions. They are written for CareSync, have no score, and the assessor chooses the risk. Braden, Morse and similar scales are copyrighted and are not included.
+5. Allergy matching. It compares names only. It can't know that amoxicillin is a penicillin unless one of the names says so, and it doesn't check interactions.
+6. What sends an alert: refused, held and missing doses, doses charted by mistake, count differences and worse wounds.
+
+## Phases 3b to 11: choices
+
+| Topic | Choice |
+|---|---|
+| Med pass | One home at a time, so a long list is never cut off without warning |
+| Changing an order | The old order stays in use until a second person verifies the new one |
+| Care plan versions | A new version replaces the old one's tasks when it is put into use. Old versions stay readable in the database. |
+| Documents | Kept in the database, up to 3 MB each, so the same access rules and audit log cover them. Not scanned for viruses. |
+| Monthly rates | A part month is charged by the days present divided by the days in the month. The day of discharge is not charged. |
+| Invoices | "Mark as sent" shares the invoice in the Family Portal. CareSync doesn't email it, because it names a resident. |
+| Offline | Only progress notes wait on the device, encrypted, on a page that is already open. Doses are never queued, because two people could give the same one. |
+| Messages | Not part of the resident record. The page says so. |
+| Visits | Location is read once at the start and once at the end. A visit without a location is saved and needs a reason. |
+
+## Not built, and what each one needs
+
+| Item | Needs |
+|---|---|
+| Text messages and phone notifications | A Twilio account and a BAA |
+| Fax | A HIPAA fax vendor and a BAA |
+| Pharmacy connections | Agreements with each pharmacy system |
+| Drug interaction checks | A licensed drug database |
+| Sending visits to state systems, Medicaid claims | Vendor enrollment with each state |
+| Alerts that move up the chain after a set time | A scheduler that runs every few minutes. The free Vercel plan runs once a day. |
+| AI help | A provider BAA, and clinical review |
+| Google sign-in, single sign-on | Accounts with those providers |
+| PIN sign-in on a shared tablet | A security design of its own |
+| Other languages | Qualified translators |
+| Official DSHS forms | Checking against the current official versions |
+| Authorizations, online family packets, resident photos, custom roles, scheduled reports, minimum staffing | More building. Nothing outside is needed. |
+| Virus scanning of uploads | A scanning service |
+| Independent penetration test, practiced restore | Your decision on a tester, and a Supabase plan with backups |
 
 ## For the RN reviewer (phase 3, part one)
 
@@ -51,9 +95,8 @@ Nothing here should be used for real care until a qualified RN has checked it.
 - **Part two:** assessments, care plans that create tasks, documents, photos and e-signatures from families.
 - **ICD-10 search:** codes are typed in and checked for format only.
 - **Wounds and behavior tracking:** part two.
-- **Alert escalation when nobody responds:** phase 9. Email goes out once, without resident details.
-- **Offline use:** phase 6.
-- **Payers and authorizations:** phase 7.
+- **Alert escalation when nobody responds:** see "Not built". Email goes out once, without resident details.
+- **Authorizations:** not built. Payers are on each rate.
 
 ## Phase 2 choices
 

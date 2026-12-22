@@ -56,7 +56,7 @@ export default async function Timeline({ params, searchParams }: { params: Promi
       </section>
       {write && can.has("note.create") && (
         <aside className="order-1 xl:order-2">
-          <h2 className="mb-4 text-lg">New progress note</h2><NoteForm resident={id} />
+          <h2 className="mb-4 text-lg">New progress note</h2><NoteForm resident={id} user={me.data.user?.id ?? ""} />
           <div className="mt-6 flex flex-wrap gap-2 border-t border-slate-200 pt-5">
             {can.has("vital.record") && <Modal trigger="Record vitals" title={`Vitals for ${r.preferred_name ?? r.first_name}`}><VitalsForm resident={id} types={types.data as VitalType[]} /></Modal>}
             {can.has("incident.create") && <LinkButton variant="secondary" className="!min-h-10 !px-4 !text-sm" href={`/app/incidents/new?resident=${id}`}>Report an incident</LinkButton>}

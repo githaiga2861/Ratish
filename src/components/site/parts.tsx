@@ -49,5 +49,5 @@ export function PageIntro({ title, children }: { title: string; children?: React
   return <div className={`${wrap} pb-10 pt-14 lg:pt-20`}><h1 className="max-w-3xl text-4xl leading-tight sm:text-5xl sm:leading-[1.1]">{title}</h1>{children && <div className="mt-5 max-w-2xl text-lg leading-8">{children}</div>}</div>;
 }
 export function InDevelopment() {
-  return <p className="mt-5 max-w-2xl border-l-4 border-warning-500 bg-warning-50 px-4 py-3 text-[0.9375rem] text-slate-700"><strong className="font-semibold text-navy-900">In development.</strong> This page describes what we are building. The screens show demo data.</p>;
+  return <p className="mt-5 max-w-2xl border-l-4 border-warning-500 bg-warning-50 px-4 py-3 text-[0.9375rem] text-slate-700"><strong className="font-semibold text-navy-900">For trial use with invented residents.</strong> CareSync isn’t ready for real resident records yet. The examples here show demo data.</p>;
 }

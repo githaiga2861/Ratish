@@ -2,7 +2,7 @@
 
 *Every Team. Every Task. In Sync.*
 
-Phases 0 to 2 (foundation, website, sign-up and billing) and the first part of phase 3 (resident records, notes, vitals, alerts and incidents) of the CareSync build. **Do not store real resident information yet.** See "Before real data" below.
+Every phase of the CareSync build has a first working version. What is left out, and why, is in [docs/decisions.md](docs/decisions.md). **Do not store real resident information yet.** See "Before real data" below.
 
 ## Run it on your computer
 

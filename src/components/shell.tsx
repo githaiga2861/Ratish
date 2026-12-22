@@ -1,6 +1,6 @@
 "use client";
 import clsx from "clsx";
-import { Bell, Building2, ClipboardList, CreditCard, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, TriangleAlert, Users, X } from "lucide-react";
+import { ArrowRightLeft, BadgeCheck, BarChart3, Bell, BookOpen, Building2, CalendarDays, ClipboardList, Clock, CreditCard, FileText, LayoutDashboard, ListChecks, LogOut, MapPin, Menu, MessageSquare, PhoneIncoming, Pill, Receipt, Settings, ShieldCheck, Stethoscope, TriangleAlert, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -11,10 +11,10 @@ import type { Workspace } from "@/lib/session";
 import { IdleGuard } from "./idle-guard";
 import { Logo } from "./logo";
 
-const icons = { dashboard: LayoutDashboard, residents: Users, facilities: Building2, staff: ShieldCheck, audit: ClipboardList, billing: CreditCard, alerts: Bell, incidents: TriangleAlert, settings: Settings };
+const icons = { dashboard: LayoutDashboard, residents: Users, facilities: Building2, staff: ShieldCheck, audit: ClipboardList, billing: CreditCard, alerts: Bell, incidents: TriangleAlert, settings: Settings, meds: Pill, tasks: ListChecks, handover: ArrowRightLeft, messages: MessageSquare, delegation: Stethoscope, forms: FileText, inquiries: PhoneIncoming, schedule: CalendarDays, time: Clock, visits: MapPin, policies: BookOpen, compliance: BadgeCheck, invoices: Receipt, reports: BarChart3 };
 
 export function Shell({ nav, workspace, workspaces, email, idleMinutes, children }: {
-  nav: { href: string; label: string; icon: keyof typeof icons; count?: number }[];
+  nav: { group: string; href: string; label: string; icon: keyof typeof icons; count?: number }[];
   workspace: Workspace; workspaces: Workspace[]; email: string; idleMinutes: number; children: React.ReactNode;
 }) {
   const path = usePathname();
@@ -23,7 +23,7 @@ export function Shell({ nav, workspace, workspaces, email, idleMinutes, children
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[15.5rem_minmax(0,1fr)]">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to content</a>
       <IdleGuard minutes={idleMinutes} />
-      <div className="bg-navy-900 text-slate-200 print:hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
+      <div className="bg-navy-900 text-slate-200 print:hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto">
         <div className="flex items-center justify-between px-5 py-4">
           <Logo reversed size={28} />
           <button type="button" className="-mr-2 grid size-11 place-items-center rounded lg:hidden" aria-expanded={open} aria-controls="nav" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
@@ -40,12 +40,12 @@ export function Shell({ nav, workspace, workspaces, email, idleMinutes, children
             ) : <p className="text-sm font-semibold text-white">{workspace.organisation_name}</p>}
             <p className="mt-1 text-xs text-slate-300">{workspace.role_name}</p>
           </div>
-          <nav aria-label="Main" className="flex flex-col gap-0.5">
-            {nav.map(({ href, label, icon, count }) => {
+          <nav aria-label="Main" className="flex flex-col gap-4">
+            {[...Map.groupBy(nav, (n) => n.group)].map(([group, items]) => <div key={group} className="flex flex-col gap-0.5"><p className="px-3 pb-1 text-xs text-slate-300">{group}</p>{items.map(({ href, label, icon, count }) => {
               const Icon = icons[icon];
-              const current = href === "/app" ? path === href : path.startsWith(href);
+              const current = href === "/app" ? path === href : path === href || path.startsWith(`${href}/`);
               return <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={current ? "page" : undefined} className={clsx("flex min-h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors", current ? "bg-navy-700 text-white" : "hover:bg-navy-800 hover:text-white")}><Icon size={18} aria-hidden />{label}{!!count && <span className="ml-auto rounded bg-white px-1.5 text-xs font-semibold leading-5 text-critical">{count > 99 ? "99+" : count}<span className="sr-only"> open</span></span>}</Link>;
-            })}
+            })}</div>)}
           </nav>
           <div className="mt-auto border-t border-navy-700 px-2 pt-4">
             <p className="truncate text-xs text-slate-300" title={email}>{email}</p>

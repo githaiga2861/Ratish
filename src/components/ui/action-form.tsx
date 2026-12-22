@@ -5,17 +5,23 @@ import { hardNavigate } from "@/lib/navigate";
 import type { FormState } from "@/lib/util";
 import { Alert, Button } from ".";
 
+const FAILED: FormState = { error: "Not saved. Check your connection and try again. Your entries are still here." };
+
 /**
  * Every form in CareSync uses this. It never clears what was typed when a save fails, ignores a second
  * submit while the first is running, and warns before leaving with unsaved changes.
  */
-export function ActionForm({ action, submit, pendingLabel = "Saving…", variant, resetOnSuccess = false, guard = true, children }: {
+export function ActionForm({ action, submit, pendingLabel = "Saving…", variant, resetOnSuccess = false, guard = true, closes = false, offline, children }: {
   action: (data: FormData) => Promise<FormState>;
   submit: string;
   pendingLabel?: string;
   variant?: "primary" | "secondary" | "danger";
   resetOnSuccess?: boolean;
   guard?: boolean;
+  /** Inside a dialog: close it when saved, and say so in a short message on the page. */
+  closes?: boolean;
+  /** What to do instead when there is no connection. */
+  offline?: (data: FormData) => Promise<FormState>;
   children: (errors: Record<string, string>) => ReactNode;
 }) {
   const [state, setState] = useState<FormState>({});
@@ -48,7 +54,7 @@ export function ActionForm({ action, submit, pendingLabel = "Saving…", variant
           try {
             result = await action(data);
           } catch {
-            result = { error: "Not saved. Check your connection and try again. Your entries are still here." };
+            result = offline && !navigator.onLine ? await offline(data).catch(() => FAILED) : FAILED;
           }
           busy.current = false;
           if (result.redirectTo) {
@@ -59,7 +65,9 @@ export function ActionForm({ action, submit, pendingLabel = "Saving…", variant
           if (result.ok) {
             dirty.current = false;
             if (resetOnSuccess) form.current?.reset();
-            router.refresh();
+            if (navigator.onLine) router.refresh();
+            const dialog = closes && !result.links && result.ok.length <= 60 ? form.current?.closest("dialog") : null; // longer messages stay until read
+            if (dialog) { dialog.close(); window.dispatchEvent(new CustomEvent("caresync-saved", { detail: result.ok })); setState({}); return; }
           }
           setState(result);
         });

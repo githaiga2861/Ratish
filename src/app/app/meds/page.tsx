@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import { DoseRow, type Dose } from "@/components/app/doses";
+import { A, List, None, Pop, Row, Section, Tabs } from "@/components/app/kit";
+import { Alert, EmptyState, PageHeader, Status } from "@/components/ui";
+import { clockTime } from "@/lib/labels";
+import { load, must, residentNames } from "@/server/load";
+export const metadata: Metadata = { title: "Med pass" };
+type Prn = { id: string; resident_id: string; order_id: string; facility_id: string; reason: string; charted_at: string; followup_due: string };
+
+export default async function MedPass({ searchParams }: { searchParams: Promise<{ home?: string }> }) {
+  const { db, org, write, zone, can, places } = await load("med.administer"), q = await searchParams, home = places.find((p) => p.id === q.home) ?? places[0]; if (!home) return <EmptyState title="No facility yet">Ask your administrator to give you access to one.</EmptyState>;
+  const [doses, orders, waiting, stock, people, counts, allergies] = await Promise.all([
+    db.rpc("doses_for_day", { p_org: org, p_facility: home.id }), db.from("medication_orders").select("id, resident_id, drug, strength, status, prn, on_hand, refill_at").eq("organisation_id", org).eq("facility_id", home.id).neq("status", "stopped").limit(1000),
+    db.from("dose_records").select("id, resident_id, order_id, facility_id, reason, charted_at, followup_due").eq("facility_id", home.id).is("followup_at", null).is("voided_at", null).is("scheduled_at", null).order("charted_at", { ascending: false }).limit(50),
+    db.from("stock_moves").select("id, order_id, resident_id, kind, quantity, author_name").eq("facility_id", home.id).eq("status", "waiting").limit(50), residentNames(), db.rpc("today_counts", { p_org: org }), db.from("allergies").select("resident_id, substance").eq("organisation_id", org).is("removed_at", null).limit(1000)]);
+  const list = must(doses) as Dose[], byOrder = new Map(must(orders).map((o) => [o.id, o])), who = new Map(people.map((p) => [p.id, p.name]));
+  const groups = Map.groupBy(list, (d) => d.resident_id), due = list.filter((d) => d.state === "due").length, late = list.filter((d) => d.state === "late").length;
+  const unverified = must(orders).filter((o) => o.status === "entered").length, low = must(orders).filter((o) => o.status === "active" && o.on_hand !== null && o.refill_at !== null && Number(o.on_hand) <= Number(o.refill_at));
+  return (<><PageHeader title="Med pass" description={`${due} due now${late ? `, ${late} late` : ""}.`} />
+    {places.length > 1 && <Tabs items={Object.fromEntries(places.map((p) => { const c = (must(counts) as { facility_id: string; due: number; late: number }[]).find((x) => x.facility_id === p.id); return [p.id, `${p.name}${c && c.due + c.late > 0 ? ` (${c.due + c.late}${c.late ? `, ${c.late} late` : ""})` : ""}`]; }))} current={home.id} base="/app/meds?home=" />}
+    {list.length >= 1000 && <div className="mb-6"><Alert tone="critical">This home has more doses today than one page can show. Open each resident’s medications instead, so that none is missed.</Alert></div>}
+    {late > 0 && <div className="mb-6"><Alert tone="critical">{late} {late === 1 ? "dose is" : "doses are"} late. Chart what happened, or call the nurse.</Alert></div>}
+    {unverified > 0 && can.has("med.verify") && <div className="mb-6"><Alert tone="warning">{unverified} {unverified === 1 ? "order is" : "orders are"} waiting for a second person to verify. Open the resident’s medications.</Alert></div>}
+    {must(waiting).length > 0 && <Section title="Did it help?" note="Check back after each as-needed dose."><List>{(must(waiting) as Prn[]).map((w) => <Row key={w.id} title={`${who.get(w.resident_id)}: ${byOrder.get(w.order_id)?.drug ?? "Medication"}`} detail={`${w.reason}. Given ${clockTime(w.charted_at, zone.get(w.facility_id)!)}, check by ${clockTime(w.followup_due, zone.get(w.facility_id)!)}`} actions={write && <Pop open="Write follow-up" op="dose.follow" submit="Save" hidden={{ id: w.id }} fields={[{ name: "helped", label: "Did it help?", type: "choice", options: { yes: "Yes", no: "No" } }, { name: "text", label: "What did you see?", required: true }]} />} />)}</List></Section>}
+    {must(stock).length > 0 && <Section title="Needs a second person" note="Someone other than the person who entered it must check and confirm."><List>{must(stock).map((m) => <Row key={m.id} title={`${byOrder.get(m.order_id)?.drug ?? "Medication"}, ${who.get(m.resident_id)}`} detail={`${m.kind === "count" ? "Counted" : m.kind} ${Number(m.quantity)}, by ${m.author_name}`} actions={write && <Pop open="Confirm" title="Confirm this with your own eyes" op="stock.witness" submit="I checked this" hidden={{ id: m.id }} />} />)}</List></Section>}
+    {list.length === 0 && <None>No scheduled doses today.</None>}
+    {[...groups].map(([id, ds]) => { const al = must(allergies).filter((a) => a.resident_id === id); return <Section key={id} title={ds[0]!.resident_name} note={[ds[0]!.room && `Room ${ds[0]!.room}`, ds[0]!.facility_name].filter(Boolean).join(", ")} action={<A href={`/app/residents/${id}/medications`}>All medications</A>}>{al.length > 0 && <p className="mb-2"><Status tone="critical">Allergies: {al.map((a) => a.substance).join(", ")}</Status></p>}{["hospital", "leave_of_absence"].includes(ds[0]!.resident_status) && <p className="mb-2"><Status tone="warning">Away. Chart each dose as “Resident away”.</Status></p>}<List>{ds.map((d) => <DoseRow key={d.order_id + d.scheduled_at} d={d} chart={write} />)}</List></Section>; })}
+    {low.length > 0 && <Section title="Running low"><List>{low.map((o) => <Row key={o.id} title={`${o.drug} ${o.strength}`} detail={`${who.get(o.resident_id)}, ${Number(o.on_hand)} left`} actions={<A href={`/app/residents/${o.resident_id}/medications`}>Ask for a refill</A>} />)}</List></Section>}</>);
+}

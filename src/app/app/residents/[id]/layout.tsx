@@ -3,10 +3,12 @@ import { ResidentTabs } from "@/components/clinical/tabs";
 import { Status } from "@/components/ui";
 import { codeStatuses, residentStatuses } from "@/lib/clinical";
 import { fullName, openResident } from "@/lib/resident";
+import { permissions } from "@/lib/session";
 import { age, formatDate } from "@/lib/util";
 
 export default async function ResidentLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { resident: r, facility, allergies, open } = await openResident((await params).id);
+  const can = await permissions();
   const [tone, status] = residentStatuses[r.status]!;
   const years = age(r.date_of_birth);
   return (
@@ -22,7 +24,7 @@ export default async function ResidentLayout({ children, params }: { children: R
         </dl>
         {!open && <p className="mt-3 text-slate-600">This record was closed on {formatDate(r.discharged_on)}. It can be read but not changed.</p>}
       </header>
-      <ResidentTabs id={r.id} />
+      <ResidentTabs id={r.id} extra={([["care", "Care", "resident.read"], ["medications", "Medications", "resident.read"], ["documents", "Documents", "resident.read"], ["family", "Family", "family.share"]] as const).filter((x) => can.has(x[2])).map(([k, label]) => [k, label])} />
       {children}
     </>
   );

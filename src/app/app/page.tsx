@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Button, EmptyState, PageHeader, Status } from "@/components/ui";
 import { permissions, requireWorkspace } from "@/lib/session";
 import { formatTime } from "@/lib/util";
@@ -13,15 +14,18 @@ type Summary = { facilities: number; beds: number; residents: number; staff: num
 export default async function Dashboard() {
   const { db, workspace } = await requireWorkspace();
   const org = workspace.organisation_id;
+  if (workspace.role_key === "family_member") redirect("/app/family");
   const admin = workspace.role_key === "org_admin";
   const can = await permissions();
-  const [summary, recent, home, setup, alerts, notes] = await Promise.all([
+  const [summary, recent, home, setup, alerts, notes, today, gaps] = await Promise.all([
     db.rpc("workspace_summary", { p_org: org }).single<Summary>(),
     db.from("audit_log").select("id, occurred_at, action, table_name, actor_id").eq("organisation_id", org).order("id", { ascending: false }).limit(6),
     db.from("organisations").select("timezone").eq("id", org).single<{ timezone: string }>(),
     admin ? db.rpc("onboarding_state", { p_org: org }).single<OnboardingState>() : null,
     can.has("clinical.review") ? db.from("clinical_alerts").select("id, severity, summary").eq("organisation_id", org).neq("status", "resolved").order("created_at", { ascending: false }).limit(100) : null,
     can.has("note.create") ? db.rpc("notes_expected", { p_org: org }) : null,
+    can.has("task.complete") ? db.rpc("today_counts", { p_org: org }) : null,
+    can.has("compliance.read") ? db.rpc("compliance_gaps", { p_org: org }) : null,
   ]);
   const waiting = (notes?.data ?? []) as { resident_id: string; resident_name: string; facility_name: string; shift: string }[];
   const urgent = [...(alerts?.data ?? [])].sort((a, b) => Number(b.severity === "critical") - Number(a.severity === "critical"));
@@ -36,6 +40,8 @@ export default async function Dashboard() {
     ...(["org_admin", "facility_manager"].includes(workspace.role_key) ? [{ label: "Active staff", value: s.staff, note: "With CareSync access" }] : []),
   ];
   if (alerts?.data) cards.push({ label: "Open alerts", value: urgent.length, note: urgent.length ? `${urgent.filter((a) => a.severity === "critical").length} critical` : "Nothing waiting" });
+  const day = ((today?.data ?? []) as { due: number; late: number; tasks_left: number }[]).reduce((n, x) => ({ due: n.due + x.due, late: n.late + x.late, tasks_left: n.tasks_left + x.tasks_left }), { due: 0, late: 0, tasks_left: 0 }), missing = ((gaps?.data ?? []) as { overdue: boolean }[]).filter((g) => g.overdue).length;
+  const now = [can.has("med.administer") && today?.data && { href: "/app/meds", label: "Doses due", value: day.due + day.late, note: day.late ? `${day.late} late` : "None late", bad: day.late > 0 }, today?.data && { href: "/app/tasks", label: "Tasks left this shift", value: day.tasks_left, note: day.tasks_left ? "Open the list" : "All done", bad: false }, gaps?.data && { href: "/app/compliance", label: "Compliance items overdue", value: missing, note: missing ? "Open the list" : "Nothing overdue", bad: missing > 0 }].filter((x) => !!x);
   return (
     <>
       <PageHeader title="Dashboard" description={workspace.organisation_name}>{workspace.is_demo && <Status tone="info">Demo data</Status>}</PageHeader>
@@ -45,6 +51,7 @@ export default async function Dashboard() {
           <ul className="divide-y divide-slate-200">{steps.map((x) => <li key={x.key} className="flex min-h-12 items-center justify-between gap-4"><Link className="font-medium text-navy-900 underline-offset-4 hover:underline" href={`/app/onboarding?step=${x.key}`}>{x.label}</Link>{todo[x.key] ? <Status tone="success">Done</Status> : finished(todo, x.key) ? <Status tone="neutral">Skipped</Status> : <Status tone="info">To do</Status>}</li>)}</ul>
         </section>
       )}
+      {now.length > 0 && <ul className="mb-6 grid gap-3 sm:grid-cols-3">{now.map((x) => <li key={x.href}><Link href={x.href} className="flex min-h-24 flex-col justify-between rounded-lg border border-slate-300 p-4 hover:border-blue-500"><span className="text-navy-900">{x.label}</span><span className="flex items-baseline gap-3"><span className="font-display text-3xl font-semibold tabular-nums text-navy-900">{x.value}</span><span className={x.bad ? "font-medium text-critical" : "text-slate-600"}>{x.note}</span></span></Link></li>)}</ul>}
       <dl className="grid gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
         {cards.map((c) => (
           <div key={c.label} className="bg-white p-5">

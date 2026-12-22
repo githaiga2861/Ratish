@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHeader, Status, Table } from "@/components/ui";
 import { Modal } from "@/components/ui/confirm";
-import { requireWorkspace } from "@/lib/session";
+import { permissions, requireWorkspace } from "@/lib/session";
 import { formatTime } from "@/lib/util";
 import { BulkInviteForm, InviteForm, MemberStatusForm, RevokeForm } from "./form";
 
@@ -9,6 +10,7 @@ export const metadata: Metadata = { title: "Staff access" };
 
 export default async function Staff() {
   const { db, workspace, session } = await requireWorkspace();
+  const can = await permissions();
   const org = workspace.organisation_id;
   const [members, roles, facilities, home, invites] = await Promise.all([
     db.from("memberships").select("id, user_id, role_id, display_name, email, all_facilities, facility_ids, status, expires_at").eq("organisation_id", org).order("display_name").limit(500),
@@ -31,7 +33,7 @@ export default async function Staff() {
           const active = m.status === "active";
           return (
             <tr key={m.id}>
-              <td>{m.display_name}<span className="block font-normal text-slate-500">{m.email}</span></td>
+              <td>{manages || can.has("staff.manage") ? <Link className="text-blue-600 underline underline-offset-2" href={`/app/staff/${m.id}`}>{m.display_name}</Link> : m.display_name}<span className="block font-normal text-slate-500">{m.email}</span></td>
               <td>{role.get(m.role_id)}</td>
               <td>{m.all_facilities ? "All" : (m.facility_ids as string[]).map((f) => place.get(f) ?? "Another facility").join(", ") || "None"}</td>
               <td><Status tone={active ? "success" : "neutral"}>{active ? "Active" : "Deactivated"}</Status>{m.expires_at && <span className="mt-1 block text-slate-500">Until {formatTime(m.expires_at, home.data.timezone)}</span>}</td>

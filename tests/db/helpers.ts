@@ -16,10 +16,12 @@ export async function as<T>(db: pg.Client, userId: string | null, aal: Aal, fn: 
     await enter();
     // `root` steps out to the database owner to arrange state, then steps back in.
     const root: Query = async (sql, params) => {
+      const before = (await db.query("select current_setting('request.jwt.claims') c, current_user u")).rows[0]; // whoever is acting now, not whoever began
       await db.query("reset role");
       await db.query("select set_config('request.jwt.claims', '', true)");
       const result = await db.query(sql, params);
-      await enter();
+      await db.query("select set_config('request.jwt.claims', $1, true)", [before.c]);
+      await db.query(`set local role ${before.u}`);
       return result;
     };
     return await fn(run, root);

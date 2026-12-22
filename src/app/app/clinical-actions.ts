@@ -29,9 +29,11 @@ export async function addNote(data: FormData): Promise<FormState> {
   if (!input.success) return { fields: fieldErrors(input.error) };
   const ctx = await find(data);
   if (!ctx) return RELOAD;
-  const at = when(input.data.at, ctx.timezone);
+  const key = uuid(data.get("client_key")), written = z.iso.datetime().safeParse(data.get("written_at")).data; // set only for a note that waited on a device
+  const at = !input.data.at && key && written && Date.parse(written) <= Date.now() ? written : when(input.data.at, ctx.timezone);
   if (!at) return { fields: { at: "Enter a date and time" } };
-  const { error } = await ctx.db.from("progress_notes").insert({ organisation_id: ctx.workspace.organisation_id, resident_id: ctx.resident.id, occurred_at: at, flag: input.data.flag, body: input.data.body });
+  const { error } = await ctx.db.from("progress_notes").insert({ ...(key && { client_key: key }), organisation_id: ctx.workspace.organisation_id, resident_id: ctx.resident.id, occurred_at: at, flag: input.data.flag, body: input.data.body });
+  if (key && error?.code === "23505") return { ok: "Note signed." }; // already saved the first time
   if (error) return { error: friendlyError(error) };
   if (input.data.flag === "critical") await notifyReviewers(ctx, ctx.resident.facility_id);
   return { ok: input.data.flag === "critical" ? "Note signed. The nurse and administrator have an alert." : "Note signed." };
