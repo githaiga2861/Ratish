@@ -69,7 +69,7 @@ export const modules: Module[] = [
     features: ["Orders entered by one person and verified by another", "Med pass by resident and time, with allergies in view", "Reasons required for refused, held or late doses", "As-needed doses with daily limits and follow-up", "Two-person controlled substance counts", "Monthly MAR to print or export"],
     planned: ["Drug interaction checks", "Pharmacy connections"],
     preview: { title: "8:00 AM med pass", head: ["Resident", "Medication", "Outcome", "Recorded"], rows: [["Walter F.", "Lisinopril 10 mg", ["success", "Given"], "8:02 AM"], ["Rosa L.", "Metformin 500 mg", ["warning", "Refused, nausea"], "8:06 AM"], ["Harold N.", "Furosemide 20 mg", ["neutral", "Away, hospital"], "8:07 AM"]] },
-    connects: [["nurse-delegation", "Delegated tasks can only be charted by the delegated caregiver."], ["clinical-management", "Required vitals are taken before the dose."], ["communication", "Refusals and missed doses alert the right people."]],
+    connects: [["nurse-delegation", "Delegated tasks can only be charted by the delegated caregiver."], ["clinical-management", "Required vitals are taken before the dose."], ["communication", "Refused and held doses alert the nurse and administrator. Late ones are marked on the med pass."]],
     rules: [rules.medLog],
     faq: [["Does it check drug interactions?", "Not until we have a licensed drug data source. Until then the screen says plainly that interaction checking is unavailable."], ["Will it connect to our pharmacy?", "Not yet. Staff can record a refill request, then call or fax the pharmacy. We will name a pharmacy connection only when it works."]],
   },
