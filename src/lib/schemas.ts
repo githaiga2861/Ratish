@@ -1,4 +1,5 @@
 import { z } from "zod";
+import * as C from "./clinical";
 import { readDate } from "./csv";
 import { documents, inviteRoles, orgTypes, timezones, topics } from "./options";
 
@@ -78,3 +79,33 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
   for (const i of error.issues) out[String(i.path[0])] ??= i.message;
   return out;
 }
+
+const text = (max: number) => z.string().trim().max(max, `Use ${max.toLocaleString("en-US")} characters or fewer`);
+const must = (label: string, max = 5000, min = 1) => text(max).min(min, `Enter ${label}`);
+const maybe = (max = 300) => text(max).transform((v) => v || null);
+const oneOf = <T extends Record<string, string>>(o: T, message = "Choose one") => z.enum(Object.keys(o) as [keyof T & string], message);
+const checkbox = z.union([z.literal("on"), z.undefined()]).transform((v) => v === "on");
+
+export const noteSchema = z.object({ body: must("a note", 10000), flag: oneOf(C.flags), at: z.string() });
+export const amendSchema = z.object({ body: must("the corrected note", 10000), flag: oneOf(C.flags), reason: must("a reason", 500, 3) });
+export const residentProfileSchema = z.object({
+  first_name: must("a first name", 80), last_name: must("a last name", 80), preferred_name: maybe(80), pronouns: maybe(40), date_of_birth: date("Date of birth"), room: maybe(40),
+  admitted_on: date("Admission date"), admission_source: maybe(), language: maybe(80), religion: maybe(80), cultural_preferences: maybe(2000),
+  code_status: oneOf(C.codeStatuses), polst_on_file: checkbox, advance_directives: maybe(2000), diet: maybe(), diet_texture: maybe(), medical_history: maybe(10000), care_instructions: maybe(5000),
+});
+export const profileItemSchemas = {
+  resident_contacts: z.object({ name: must("a name", 160), relationship: must("the relationship", 80), phone: maybe(40), email: z.union([z.literal("").transform(() => null), z.email("Enter a valid email address")]), authority: oneOf(C.authorities), is_emergency: checkbox }),
+  resident_providers: z.object({ kind: oneOf(C.providerKinds), name: must("a name", 160), practice: maybe(160), phone: maybe(40), fax: maybe(40), email: z.union([z.literal("").transform(() => null), z.email("Enter a valid email address")]) }),
+  diagnoses: z.object({ description: must("the diagnosis", 300), icd10: z.string().trim().toUpperCase().regex(/^([A-Z][0-9][0-9A-Z](\.[0-9A-Z]{1,4})?)?$/, "Use a code such as E11.9").transform((v) => v || null) }),
+  allergies: z.object({ substance: must("what they are allergic to", 160), kind: oneOf(C.allergyKinds), severity: oneOf(C.severities), reaction: maybe() }),
+};
+export type ProfileList = keyof typeof profileItemSchemas;
+export const incidentSchema = z.object({
+  kind: oneOf(C.incidentKinds, "Choose what happened"), at: z.string().min(1, "Enter when it happened"), place: must("where it happened", 160), injury: oneOf(C.injuries, "Choose one"),
+  description: must("what happened, in a sentence or two", 10000, 10), immediate_action: must("what you did right away", 5000, 3), witnesses: maybe(1000), treatment: maybe(5000),
+});
+export const noticeSchema = z.discriminatedUnion("outcome", [
+  z.object({ outcome: z.literal("notified"), party: oneOf(C.parties), at: z.string(), method: oneOf(C.methods), person: maybe(160) }),
+  z.object({ outcome: z.literal("not_needed"), party: oneOf(C.parties), reason: must("why it wasn’t needed", 500, 3) }),
+], "Choose one");
+export const reviewSchema = z.object({ investigation: maybe(10000), root_cause: maybe(5000), corrective_action: maybe(5000), corrective_owner: maybe(160), corrective_due: date("Due date") });

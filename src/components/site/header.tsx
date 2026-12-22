@@ -45,8 +45,8 @@ function Bar({ product, industries }: { product: NavGroup[]; industries: { href:
           {simple.map(([href, name]) => <Link key={href} href={href} className={item}>{name}</Link>)}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <Link href="/login" className={`${item} hidden sm:flex`}>Log in</Link>
-          <LinkButton href="/demo" variant="secondary" className="!min-h-10 !px-4 max-lg:!hidden">Request a demo</LinkButton>
+          <Link href="/login" className={`${item} whitespace-nowrap max-sm:!hidden`}>Log in</Link>
+          <LinkButton href="/demo" variant="secondary" className="!min-h-10 whitespace-nowrap !px-4 max-xl:!hidden">Request a demo</LinkButton>
           <LinkButton href="/start-trial" className="!min-h-10 whitespace-nowrap !px-3 !text-sm sm:!px-4 sm:!text-[0.9375rem]">Start free trial</LinkButton>
           <button type="button" className="-mr-2 grid size-11 place-items-center rounded-md text-navy-900 lg:hidden" aria-label={open === "menu" ? "Close menu" : "Open menu"} aria-expanded={open === "menu"} aria-controls="menu-panel" onClick={() => toggle("menu")}>{open === "menu" ? <X /> : <Menu />}</button>
         </div>

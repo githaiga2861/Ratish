@@ -36,7 +36,7 @@ describe("schema rules that every future table must follow", () => {
     expect(rows).toEqual([]);
   });
   it("has organisation_id NOT NULL on every tenant table", async () => {
-    const exempt = ["organisations", "permissions", "roles", "role_permissions", "audit_log"];
+    const exempt = ["vital_types", "organisations", "permissions", "roles", "role_permissions", "audit_log"];
     const { rows } = await db.query(`select relname from pg_class c where relnamespace='public'::regnamespace and relkind in ('r','p')
       and relname <> all($1) and not exists (select 1 from pg_attribute a where a.attrelid=c.oid and attname='organisation_id' and attnotnull)`, [exempt]);
     expect(rows).toEqual([]);
@@ -44,7 +44,7 @@ describe("schema rules that every future table must follow", () => {
   it("audits every tenant table", async () => {
     const { rows } = await db.query(`select relname from pg_class c where relnamespace='public'::regnamespace and relkind='r'
       and relname <> all($1) and not exists (select 1 from pg_trigger t where t.tgrelid=c.oid and tgname='audit')`,
-      [["permissions", "role_permissions", "audit_log"]]);
+      [["permissions", "role_permissions", "audit_log", "vital_types"]]);
     expect(rows).toEqual([]);
   });
   it("never grants delete or truncate to app users, and grants anon nothing", async () => {
@@ -63,7 +63,8 @@ describe("schema rules that every future table must follow", () => {
 });
 
 describe("tenant isolation (workflow 18)", () => {
-  const tables = ["organisations", "facilities", "memberships", "invitations", "subscriptions", "residents", "resident_assignments", "audit_log", "facility_settings", "subscription_payments"];
+  const tables = ["organisations", "facilities", "memberships", "invitations", "subscriptions", "residents", "resident_assignments", "audit_log", "facility_settings", "subscription_payments",
+    "resident_contacts", "resident_providers", "diagnoses", "allergies", "progress_notes", "vital_limits", "vital_sets", "vital_readings", "incidents", "incident_notices", "clinical_alerts"];
   it("an Org A admin sees no Org B row in any table, even by exact id", () =>
     as(db, user.admin, "aal2", async (q) => {
       for (const t of tables) {

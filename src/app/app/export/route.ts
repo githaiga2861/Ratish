@@ -4,6 +4,8 @@ import { requireWorkspace } from "@/lib/session";
 
 const tables: [name: string, key: string][] = [
   ["organisations", "id"], ["facilities", "id"], ["facility_settings", "facility_id"], ["residents", "id"], ["resident_assignments", "id"],
+  ["resident_contacts", "id"], ["resident_providers", "id"], ["diagnoses", "id"], ["allergies", "id"], ["progress_notes", "id"], ["vital_sets", "id"], ["vital_readings", "id"],
+  ["incidents", "id"], ["incident_notices", "id"], ["clinical_alerts", "id"],
   ["memberships", "id"], ["subscriptions", "organisation_id"], ["subscription_payments", "id"], ["audit_log", "id"],
 ];
 

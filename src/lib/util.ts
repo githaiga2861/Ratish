@@ -28,3 +28,21 @@ export function friendlyError(error: { code?: string; message: string }): string
   if (error.code === "23505") return "That already exists.";
   return "Something went wrong on our side. Your entries are still here. Please try again.";
 }
+
+/** Turns "2026-12-22T14:30", as typed in a time zone, into an exact moment. */
+export function fromLocal(value: string, timeZone: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const want = Date.parse(`${value}:00Z`);
+  if (Number.isNaN(want)) return null;
+  const shown = (ms: number) => Date.parse(`${new Intl.DateTimeFormat("sv-SE", { timeZone, dateStyle: "short", timeStyle: "medium" }).format(ms).replace(" ", "T")}Z`);
+  let at = want;
+  for (let i = 0; i < 2; i++) at += want - shown(at); // twice, for days when the clocks change
+  return new Date(at).toISOString();
+}
+
+export function age(birth: string | null, today = new Date()): number | null {
+  if (!birth) return null;
+  const [y, m, d] = birth.split("-").map(Number) as [number, number, number];
+  const before = today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d);
+  return today.getFullYear() - y - (before ? 1 : 0);
+}

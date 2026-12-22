@@ -95,7 +95,7 @@ test("a caregiver sees assigned residents only, and loses access the moment they
   await password(page, "caregiver");
   await page.waitForURL(/\/app$/);
   await page.getByRole("link", { name: "Residents" }).click();
-  await expect(page.getByRole("cell", { name: "Demo-Finch, Walter" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Demo-Finch, Walt" })).toBeVisible();
   await expect(page.getByText("Demo-Lind")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Audit log" })).toHaveCount(0);
 

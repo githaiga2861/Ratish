@@ -68,3 +68,10 @@ export const requirePlatformAdmin = cache(async () => {
   if (!access.needsMfa) notFound();
   if (!access.isAdmin) redirect("/mfa?next=/platform");
 });
+
+/** What the person may do somewhere in this workspace. For showing and hiding only: the database makes the decision. */
+export const permissions = cache(async () => {
+  const { db, workspace } = await requireWorkspace();
+  const { data } = await db.from("role_permissions").select("permission_key").eq("role_id", workspace.role_id);
+  return new Set((data ?? []).map((p) => p.permission_key as string));
+});

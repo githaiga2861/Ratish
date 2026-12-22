@@ -37,6 +37,24 @@ Partial evacuation drills are due at least every two months, no longer every 60 
 - Ask people to accept the terms at sign-up, once the terms are final.
 - Articles are stored as data in `src/content/articles.ts`, not MDX.
 
+## For the RN reviewer (phase 3, part one)
+
+Nothing here should be used for real care until a qualified RN has checked it.
+
+1. **Starting vital limits.** Alerts begin at: blood pressure outside 90 to 160 over 50 to 100, pulse outside 50 to 110, breathing outside 10 to 24, temperature outside 96 to 100.4 °F, oxygen below 90%, glucose outside 70 to 250, pain above 6. They are in the `vital_types` table.
+2. **Weight.** A change of 5% or more within 30 days raises an alert, as in the spec.
+3. **Who must be told after an incident.** The list is in `incident_requirements`, based on [WAC 388-76-10225](https://apps.leg.wa.gov/WAC/default.aspx?cite=388-76-10225) and [RCW 74.34.035](https://app.leg.wa.gov/RCW/default.aspx?cite=74.34.035). DSHS can't be skipped for abuse, neglect, exploitation, assault, a missing resident, an evacuation or an outbreak. Law enforcement can't be skipped for sexual assault. Physical assault between residents has a narrow legal exception, so a written reason is accepted there.
+4. **Seriousness.** Which incidents raise a critical alert is set in `alert_for_incident`.
+
+## Phase 3, part one: not finished
+
+- **Part two:** assessments, care plans that create tasks, documents, photos and e-signatures from families.
+- **ICD-10 search:** codes are typed in and checked for format only.
+- **Wounds and behavior tracking:** part two.
+- **Alert escalation when nobody responds:** phase 9. Email goes out once, without resident details.
+- **Offline use:** phase 6.
+- **Payers and authorizations:** phase 7.
+
 ## Phase 2 choices
 
 | Topic | Choice |

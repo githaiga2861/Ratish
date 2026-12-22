@@ -2,7 +2,7 @@
 
 *Every Team. Every Task. In Sync.*
 
-Phases 0 (Foundation), 1 (Marketing website) and 2 (Sign-up, onboarding and billing) of the CareSync build. **Do not store real resident information yet.** See "Before real data" below.
+Phases 0 to 2 (foundation, website, sign-up and billing) and the first part of phase 3 (resident records, notes, vitals, alerts and incidents) of the CareSync build. **Do not store real resident information yet.** See "Before real data" below.
 
 ## Run it on your computer
 
@@ -54,7 +54,11 @@ insert into app.platform_admins (user_id) select id from auth.users where email 
 
 Then open `/platform`.
 
-Later database changes come as new files in `supabase/migrations`. Never run `supabase/seed.sql` here: it adds demo accounts with a public password.
+## Update a project that is already set up
+
+When a new version needs database changes, the app shows "A database update is waiting". Run the new files in [`supabase/updates`](supabase/updates) in the SQL editor, oldest first. Each one refuses to run twice. New projects use `setup.sql` alone.
+
+After adding a file to `supabase/migrations`, run `npm run setup-sql`. Never run `supabase/seed.sql` here: it adds demo accounts with a public password.
 
 To read demo and contact requests, sign in as a Super Admin and open **Website requests**.
 

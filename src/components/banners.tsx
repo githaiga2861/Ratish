@@ -18,7 +18,7 @@ export function Banners({ workspace: w, canPay }: { workspace: Workspace; canPay
   else if (w.subscription_status === "past_due") message = <Alert tone="warning">The last payment didn’t go through. The workspace becomes read-only on {day(Date.parse(w.past_due_since!) + 7 * DAY)}. {pay("Update your card")}</Alert>;
   else if (w.subscription_status === "trialing" && left !== null && left <= 7) message = <Alert tone="info">Your free trial ends {left <= 1 ? "within a day" : `in ${left} days`}. {pay("Choose a plan")}</Alert>;
   return (
-    <div className="mb-6 space-y-3 empty:hidden">
+    <div className="mb-6 space-y-3 empty:hidden print:hidden">
       {message}
       {w.practice_mode && <Alert tone="warning">Practice mode. Use invented residents only, until your agreement with CareSync is signed.</Alert>}
     </div>

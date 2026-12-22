@@ -8,6 +8,7 @@ import pg from "pg";
 import QRCode from "qrcode";
 
 pg.types.setTypeParser(20, Number);
+pg.types.setTypeParser(1700, Number);
 pg.types.setTypeParser(1082, (v) => v);
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const base32 = (buf) => [...buf].map((b) => b.toString(2).padStart(8, "0")).join("").match(/.{5}/g).map((b) => B32[parseInt(b, 2)]).join("");
@@ -124,9 +125,9 @@ export async function startStandin(databaseUrl, port) {
       const parts = [];
       for (const [k, v] of query) {
         if (["select", "order", "limit", "columns"].includes(k)) continue;
-        const [, op, val] = v.match(/^(eq|lt|gt|is)\.(.*)$/) ?? [];
+        const [, op, val] = v.match(/^(eq|neq|lt|gt|is)\.(.*)$/) ?? [];
         if (!op || (op === "is" && val !== "null")) throw new Error(`Unsupported filter ${k}=${v}`);
-        parts.push(op === "is" ? `${ident(k)} is null` : `${ident(k)} ${{ eq: "=", lt: "<", gt: ">" }[op]} ${p(val)}`);
+        parts.push(op === "is" ? `${ident(k)} is null` : `${ident(k)} ${{ eq: "=", neq: "<>", lt: "<", gt: ">" }[op]} ${p(val)}`);
       }
       return parts.length ? ` where ${parts.join(" and ")}` : "";
     };

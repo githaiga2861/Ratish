@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
-import { EmptyState, PageHeader, Status, Table, type Tone } from "@/components/ui";
+import Link from "next/link";
+import { EmptyState, PageHeader, Status, Table } from "@/components/ui";
 import { Modal } from "@/components/ui/confirm";
+import { residentStatuses } from "@/lib/clinical";
 import { requireWorkspace } from "@/lib/session";
 import { formatDate } from "@/lib/util";
 import { ResidentForm, ResidentImportForm } from "./form";
 
 export const metadata: Metadata = { title: "Residents" };
-const statuses: Record<string, [Tone, string]> = {
-  pre_admission: ["info", "Pre-admission"], active: ["success", "Active"], hospital: ["warning", "In hospital"],
-  leave_of_absence: ["warning", "On leave"], discharged: ["neutral", "Discharged"], deceased: ["neutral", "Deceased"],
-};
 
 export default async function Residents() {
   const { db, workspace } = await requireWorkspace();
@@ -27,7 +25,7 @@ export default async function Residents() {
       </PageHeader>
       {residents.data.length === 0 ? <EmptyState title="No residents to show">{workspace.role_key === "caregiver" ? "Your manager assigns residents to you." : "Add residents one at a time, or import a spreadsheet."}</EmptyState> : (
         <Table label="Residents" head={["Resident", "Facility", "Room", "Status", "Admitted"]}>
-          {residents.data.map((r) => { const [tone, text] = statuses[r.status]!; return <tr key={r.id}><td>{r.last_name}, {r.preferred_name ?? r.first_name}</td><td>{place.get(r.facility_id) ?? "Unknown"}</td><td>{r.room ?? "Not set"}</td><td><Status tone={tone}>{text}</Status></td><td>{formatDate(r.admitted_on)}</td></tr>; })}
+          {residents.data.map((r) => { const [tone, text] = residentStatuses[r.status]!; return <tr key={r.id}><td><Link className="text-blue-600 underline underline-offset-2" href={`/app/residents/${r.id}`}>{r.last_name}, {r.preferred_name ?? r.first_name}</Link></td><td>{place.get(r.facility_id) ?? "Unknown"}</td><td>{r.room ?? "Not set"}</td><td><Status tone={tone}>{text}</Status></td><td>{formatDate(r.admitted_on)}</td></tr>; })}
         </Table>
       )}
     </>

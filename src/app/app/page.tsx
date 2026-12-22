@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Button, EmptyState, PageHeader, Status } from "@/components/ui";
-import { requireWorkspace } from "@/lib/session";
+import { permissions, requireWorkspace } from "@/lib/session";
 import { formatTime } from "@/lib/util";
 import { dismissChecklist } from "./actions";
 import { describe } from "./audit/describe";
@@ -14,12 +14,17 @@ export default async function Dashboard() {
   const { db, workspace } = await requireWorkspace();
   const org = workspace.organisation_id;
   const admin = workspace.role_key === "org_admin";
-  const [summary, recent, home, setup] = await Promise.all([
+  const can = await permissions();
+  const [summary, recent, home, setup, alerts, notes] = await Promise.all([
     db.rpc("workspace_summary", { p_org: org }).single<Summary>(),
     db.from("audit_log").select("id, occurred_at, action, table_name, actor_id").eq("organisation_id", org).order("id", { ascending: false }).limit(6),
     db.from("organisations").select("timezone").eq("id", org).single<{ timezone: string }>(),
     admin ? db.rpc("onboarding_state", { p_org: org }).single<OnboardingState>() : null,
+    can.has("clinical.review") ? db.from("clinical_alerts").select("id, severity, summary").eq("organisation_id", org).neq("status", "resolved").order("created_at", { ascending: false }).limit(100) : null,
+    can.has("note.create") ? db.rpc("notes_expected", { p_org: org }) : null,
   ]);
+  const waiting = (notes?.data ?? []) as { resident_id: string; resident_name: string; facility_name: string; shift: string }[];
+  const urgent = [...(alerts?.data ?? [])].sort((a, b) => Number(b.severity === "critical") - Number(a.severity === "critical"));
   const todo = setup?.data && !setup.data.dismissed && !workspace.is_demo && nextStep(setup.data) ? setup.data : null;
   if (summary.error || home.error) throw new Error("Dashboard query failed");
   const s = summary.data;
@@ -30,6 +35,7 @@ export default async function Dashboard() {
     { label: "Facilities", value: s.facilities, note: "You can access" },
     ...(["org_admin", "facility_manager"].includes(workspace.role_key) ? [{ label: "Active staff", value: s.staff, note: "With CareSync access" }] : []),
   ];
+  if (alerts?.data) cards.push({ label: "Open alerts", value: urgent.length, note: urgent.length ? `${urgent.filter((a) => a.severity === "critical").length} critical` : "Nothing waiting" });
   return (
     <>
       <PageHeader title="Dashboard" description={workspace.organisation_name}>{workspace.is_demo && <Status tone="info">Demo data</Status>}</PageHeader>
@@ -49,6 +55,12 @@ export default async function Dashboard() {
         ))}
       </dl>
       {s.facilities === 0 && !todo && <div className="mt-6"><EmptyState title="Add your first facility">{workspace.role_key === "org_admin" ? <Link className="font-semibold text-blue-600 underline" href="/app/facilities">Go to Facilities</Link> : "Ask your administrator to give you access to one."}</EmptyState></div>}
+      {(urgent.length > 0 || waiting.length > 0) && (
+        <div className="mt-8 grid gap-8 lg:grid-cols-2">
+          {urgent.length > 0 && <section><h2 className="mb-3 text-lg">Needs review</h2><ul className="divide-y divide-slate-200 border-y border-slate-200">{urgent.slice(0, 5).map((a) => <li key={a.id} className="flex items-start justify-between gap-3 py-2.5"><span className="text-navy-900">{a.summary}</span><Status tone={a.severity === "critical" ? "critical" : "warning"}>{a.severity === "critical" ? "Critical" : "Review"}</Status></li>)}</ul><Link className="mt-3 inline-block font-medium text-blue-600 underline underline-offset-4" href="/app/alerts">Open alerts</Link></section>}
+          {waiting.length > 0 && <section><h2 className="mb-3 text-lg">No progress note yet</h2><ul className="divide-y divide-slate-200 border-y border-slate-200">{waiting.slice(0, 8).map((n) => <li key={n.resident_id} className="flex justify-between gap-3 py-2.5"><Link className="text-blue-600 underline underline-offset-2" href={`/app/residents/${n.resident_id}`}>{n.resident_name}</Link><span className="text-slate-600">{n.facility_name}</span></li>)}</ul>{waiting.length > 8 && <p className="mt-2 text-slate-600">And {waiting.length - 8} more.</p>}</section>}
+        </div>
+      )}
       {!!recent.data?.length && (
         <section className="mt-8">
           <div className="mb-3 flex items-baseline justify-between"><h2 className="text-lg">Recent activity</h2><Link className="text-sm font-medium text-blue-600 underline underline-offset-2" href="/app/audit">Open audit log</Link></div>

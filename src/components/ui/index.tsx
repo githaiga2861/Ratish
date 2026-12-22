@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { AlertTriangle, CheckCircle2, CircleSlash, Info, OctagonAlert, type LucideIcon } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 
 const buttonStyles = {
   primary: "bg-blue-500 text-white hover:bg-blue-600",
@@ -13,23 +13,24 @@ export function Button({ variant = "primary", className, type = "button", ...pro
 }
 
 const control = "block min-h-10 w-full rounded-md border bg-white px-3 text-[0.9375rem] text-navy-900 placeholder:text-slate-500";
-export function Field({ label, name, error, hint, options, rows, ...props }: Omit<ComponentProps<"input">, "name"> & {
-  label: string; name: string; error?: string; hint?: string; options?: Record<string, string>; rows?: number;
+export function Field({ label, name, error, hint, options, rows, mark = true, ...props }: Omit<ComponentProps<"input">, "name"> & {
+  label: string; name: string; error?: string; hint?: string; options?: Record<string, string>; rows?: number; mark?: boolean;
 }) {
-  const describedBy = clsx(hint && `${name}-hint`, error && `${name}-error`) || undefined;
-  const shared = { id: name, name, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy, className: clsx(control, error ? "border-critical" : "border-slate-300") };
+  const id = useId(); // several forms on one page can share field names
+  const describedBy = clsx(hint && `${id}-hint`, error && `${id}-error`) || undefined;
+  const shared = { id, name, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy, className: clsx(control, error ? "border-critical" : "border-slate-300") };
   return (
     <div>
-      <label htmlFor={name} className="mb-1.5 block text-sm font-medium text-navy-900">
-        {label}{!props.required && <span className="font-normal text-slate-500"> (optional)</span>}
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-navy-900">
+        {label}{mark && !props.required && <span className="font-normal text-slate-500"> (optional)</span>}
       </label>
       {options ? (
         <select {...shared} required={props.required} defaultValue={props.defaultValue}>
           {Object.entries(options).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
         </select>
-      ) : rows ? <textarea {...shared} rows={rows} required={props.required} maxLength={props.maxLength} className={`${shared.className} py-2.5`} /> : <input {...props} {...shared} />}
-      {hint && <p id={`${name}-hint`} className="mt-1.5 text-sm text-slate-500">{hint}</p>}
-      {error && <p id={`${name}-error`} className="mt-1.5 text-sm font-medium text-critical">{error}</p>}
+      ) : rows ? <textarea {...shared} rows={rows} required={props.required} maxLength={props.maxLength} defaultValue={props.defaultValue} className={`${shared.className} py-2.5`} /> : <input {...props} {...shared} />}
+      {hint && <p id={`${id}-hint`} className="mt-1.5 text-sm text-slate-500">{hint}</p>}
+      {error && <p id={`${id}-error`} className="mt-1.5 text-sm font-medium text-critical">{error}</p>}
     </div>
   );
 }
@@ -73,4 +74,17 @@ export function Table({ head, children, label }: { head: string[]; children: Rea
 }
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return <div className="rounded-lg border border-dashed border-slate-300 px-6 py-10 text-center"><p className="font-display font-semibold text-navy-900">{title}</p><div className="mx-auto mt-1 max-w-md text-slate-600">{children}</div></div>;
+}
+
+/** A few options shown at once, each easy to tap. */
+export function Choice({ label, name, options, defaultValue, error }: { label: string; name: string; options: Record<string, string>; defaultValue?: string; error?: string }) {
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-sm font-medium text-navy-900">{label}</legend>
+      <div className="flex flex-wrap gap-2">{Object.entries(options).map(([value, text]) => (
+        <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-slate-300 px-3 has-checked:border-blue-500 has-checked:bg-blue-50 has-checked:text-navy-900"><input type="radio" name={name} value={value} defaultChecked={value === defaultValue} />{text}</label>
+      ))}</div>
+      {error && <p className="mt-1.5 text-sm font-medium text-critical">{error}</p>}
+    </fieldset>
+  );
 }

@@ -47,6 +47,14 @@ begin
     (v_org,f1,'Harold','Demo-Nyberg','1945-06-30','3','hospital','2026-05-19'),
     (v_org,f2,'June','Demo-Abbott','1936-12-02','1','active','2026-01-27'),
     (v_org2,fb,'Edith','Demo-Vance','1940-04-14','1','active','2026-03-05');
+  update public.residents set code_status='dnr', polst_on_file=true, diet='Low salt', care_instructions='Uses a walker. Stand on his left side.', preferred_name='Walt' where id = r1;
+  insert into public.allergies (organisation_id, resident_id, substance, kind, severity, reaction) values (v_org,r1,'Penicillin','drug','severe','Trouble breathing');
+  insert into public.diagnoses (organisation_id, resident_id, description, icd10) values (v_org,r1,'High blood pressure','I10');
+  insert into public.resident_contacts (organisation_id, resident_id, name, relationship, phone, is_emergency, authority) values (v_org,r1,'Claire Demo-Finch','Daughter','253-555-0142',true,'health_poa');
+  insert into public.resident_providers (organisation_id, resident_id, kind, name, practice, phone) values (v_org,r1,'primary_care','Dr. Demo Osei','Demo Family Clinic','253-555-0177');
+  insert into public.progress_notes (organisation_id, facility_id, resident_id, occurred_at, body, author_name)
+    values (v_org, f1, r1, now() - interval '2 days', 'Ate a full breakfast and walked to the garden with his walker.', 'Lena Ortiz, Caregiver');
+
   select id into m_care from public.memberships where organisation_id = v_org and user_id = (ids->>'caregiver')::uuid;
   insert into public.resident_assignments (organisation_id, resident_id, membership_id) values (v_org, r1, m_care);
 end $$;
