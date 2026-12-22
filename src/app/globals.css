@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-900: #0b1f3a;
+  --color-navy-800: #112a4c;
+  --color-navy-700: #16335c;
+  --color-blue-600: #2459c9;
+  --color-blue-500: #2f6fed;
+  --color-blue-50: #eef4ff;
+  --color-teal-500: #0fa3a3;
+  --color-success: #12805c;
+  --color-success-50: #ecf8f3;
+  --color-warning: #8a5a12; /* text-safe shade of the brand warning #B7791F, which is 3.6:1 on white */
+  --color-warning-500: #b7791f;
+  --color-warning-50: #fdf6e7;
+  --color-critical: #c53030;
+  --color-critical-50: #fdf0f0;
+  --font-sans: var(--font-inter), "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-manrope), "Manrope Variable", "Inter Variable", ui-sans-serif, sans-serif;
+  --default-transition-duration: 160ms;
+}
+
+@layer base {
+  html { font-size: 16px; }
+  body { @apply bg-white font-sans text-[0.9375rem] leading-6 text-slate-700 antialiased; }
+  h1, h2, h3 { @apply font-display font-semibold tracking-tight text-navy-900; }
+  table { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--color-blue-500); outline-offset: 2px; }
+  button:not(:disabled) { cursor: pointer; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

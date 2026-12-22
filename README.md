@@ -1,68 +1,88 @@
-# Ratish.Shop — Premium Muratina
+# CareSync
 
-Single-page e-commerce site for Ratish, a brand selling Muratina (traditional Kikuyu fermented drink). React + Vite + Tailwind CSS v4 + Framer Motion + React Three Fiber, deployable as a static site on GitHub Pages.
+*Every Team. Every Task. In Sync.*
 
-## Features
+Phases 0 (Foundation), 1 (Marketing website) and 2 (Sign-up, onboarding and billing) of the CareSync build. **Do not store real resident information yet.** See "Before real data" below.
 
-- Interactive pour-to-order module: open the tap on the 20L reserve, watch the pale liquid flow with a live liter counter, stop when full, then drag your container into the cart zone.
-- 3D scene (React Three Fiber) with automatic lightweight 2D SVG/CSS fallback when WebGL is unavailable, plus a manual "lite view" toggle for low-end devices. The 3D bundle is lazy-loaded so fallback users never download Three.js.
-- Product gallery (500 ml / 1 L / 5 L / 20 L) with direct add-to-cart or "pour this size" presets.
-- Cart persisted in localStorage; checkout collects name, phone, and delivery address, then opens a pre-filled WhatsApp order message (wa.me link).
-- Reviews with custom SVG star ratings, stored in localStorage.
-- Zero emojis, zero icon fonts — every icon is a hand-drawn inline SVG in the cream/gold/black palette.
-- Muratina liquid rendered everywhere to the same spec: pale, hazy, milky-tea, translucent.
+## Run it on your computer
 
-## Setup
+You need Node.js 22 or later, and Postgres running with a `postgres` user.
 
 ```bash
 npm install
-npm run dev        # local dev server
-npm run build      # production build into dist/
-npm run preview    # preview the production build
+npm run local
 ```
 
-## Configuration
+Open http://localhost:3000 for the website, and choose **Log in** for the app. If your Postgres password isn't `postgres`, set `TEST_POSTGRES_URL` first. This command recreates its own `caresync_local` database each time and touches no other.
 
-- **WhatsApp number**: edit `WHATSAPP_NUMBER` in `src/lib/store.jsx` (digits only, with country code, e.g. `2547XXXXXXXX`).
-- **Pricing**: `PRICE_PER_LITER` and the fixed-size `PRODUCTS` list live in the same file.
-- **Product photography**: the site ships with illustrated SVG vessels matching the liquid spec. When real photos are ready, drop them in `src/assets/` and swap them into `Hero.jsx` and `Gallery.jsx` — keep the liquid in shot pale and diluted per the brand spec.
+Demo accounts, all with password `CareSync-Demo-2026`:
 
-## Deploying to GitHub Pages
+| Email | What to look at |
+|---|---|
+| admin@demo.caresync.test | Everything in one organization. Asks you to set up an authenticator app. |
+| manager@demo.caresync.test | One facility only |
+| nurse@demo.caresync.test | Works for two organizations, switches between them |
+| caregiver@demo.caresync.test | One assigned resident, no authenticator needed |
+| billing@demo.caresync.test | Cannot see resident records |
+| platform@demo.caresync.test | Super Admin console, with no resident access |
 
-### Option A — GitHub Actions (recommended)
+To try sign-up, choose **Start free trial**. The confirmation link appears in the terminal, because no email is sent.
 
-1. Push this repo to GitHub.
-2. In the repo: Settings → Pages → Source → **GitHub Actions**.
-3. The included workflow (`.github/workflows/deploy.yml`) builds and publishes on every push to `main`.
+`npm run local` imitates Supabase sign-in so that it works without Docker.
 
-### Option B — gh-pages package
+## Put it online
+
+The code already points to the Supabase project in `.env.production`.
+
+**1. Create the database.** In Supabase, open the SQL editor, paste all of [`supabase/setup.sql`](supabase/setup.sql) and press **Run**. It ends with "CareSync is set up". It adds no demo data, and it refuses to run twice.
+
+**2. Host the app.** In [Vercel](https://vercel.com/new), import this repository and press **Deploy**. No settings are needed for a first test. GitHub Pages can't run this app, because it needs a server.
+
+**3. Tell Supabase the address.** Under **Authentication > URL Configuration**, set the Site URL to your new address, and add `https://your-address/auth/confirm**` to the redirect URLs. Without this, the links in confirmation emails lead nowhere.
+
+**4. Check sign-in settings.** Under **Authentication**:
+   - Keep **Confirm email** and the authenticator app (TOTP) turned on, and set the shortest password to 12 characters.
+   - Under **Hooks**, add a **Password Verification Attempt** hook that uses the function `app.hook_password_verification`. It locks an account after 5 wrong passwords. Check whether your Supabase plan includes it, because without it there is no lockout.
+
+**5. Try it.** Choose **Start free trial** on the site and use invented residents only. Open the confirmation email in the same browser that you signed up with. To remove that limit, set up [email](docs/integrations/email.md).
+
+**6. Make yourself a Super Admin.** After you sign up, run this in the SQL editor with your own email:
+
+```sql
+insert into app.platform_admins (user_id) select id from auth.users where email = 'you@example.com';
+```
+
+Then open `/platform`.
+
+Later database changes come as new files in `supabase/migrations`. Never run `supabase/seed.sql` here: it adds demo accounts with a public password.
+
+To read demo and contact requests, sign in as a Super Admin and open **Website requests**.
+
+## Checks
 
 ```bash
-npm run deploy
+npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e
+npm run lighthouse
 ```
 
-This builds and pushes `dist/` to a `gh-pages` branch. Then in Settings → Pages, set the source to the `gh-pages` branch.
+## Change the website
 
-The Vite config uses `base: "./"`, so the site works at any path (`https://<user>.github.io/<repo>/`) without edits.
+| To change | Edit |
+|---|---|
+| Prices and plan features | `src/content/plans.ts` |
+| Product and industry pages | `src/content/modules.ts`, `src/content/industries.ts` |
+| Guides | `src/content/articles.ts` |
+| Legal drafts | `src/content/legal.ts` |
+| Integrations and vendors | `src/content/site.ts` |
 
-## Project structure
+Search engines are kept away until `SITE_LIVE=true`. The launch list is in [docs/decisions.md](docs/decisions.md).
 
-```
-src/
-  components/
-    Hero.jsx          # full-bleed hero, headline, CTA
-    PourModule.jsx    # pour-to-order state machine, drag-to-cart, presets
-    Pour3D.jsx        # React Three Fiber scene (lazy-loaded)
-    Pour2D.jsx        # SVG/CSS fallback pour
-    Gallery.jsx       # fixed-size product grid
-    TrustBadges.jsx   # four custom SVG medallions
-    Reviews.jsx       # review cards + modal form
-    Cart.jsx          # floating cart, drawer, WhatsApp checkout
-    Footer.jsx
-    Brand.jsx         # RATISH horn mark, wordmark, gourd divider motif
-    Icons.jsx         # all inline SVG icons
-    Vessels.jsx       # illustrated vessels with the liquid spec
-  lib/
-    store.jsx         # cart context, products, pricing, reviews storage
-  assets/             # drop real product photography here
-```
+## Before real data
+
+- Signed BAAs with every vendor that can touch resident information, including Supabase and the web host.
+- Run the browser tests against real Supabase Auth. So far they have only run against the imitation in `tests/support`.
+- Phase 11 of the build order: security review, penetration test and a practiced backup restore.
+
+Set up services: [email](docs/integrations/email.md), [payments](docs/integrations/paddle.md).
+
+More: [architecture](docs/architecture.md), [who can do what](docs/access.md), [decisions and corrections to the spec](docs/decisions.md).

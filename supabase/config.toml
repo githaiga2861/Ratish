@@ -1,0 +1,43 @@
+project_id = "caresync"
+
+[api]
+enabled = true
+schemas = ["public"] # "app" stays private
+max_rows = 1000
+
+[db]
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/confirm**"]
+jwt_expiry = 900
+enable_refresh_token_rotation = true
+enable_signup = true
+minimum_password_length = 12
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+
+# These links carry their own proof, so they work when opened on a different device.
+[auth.email.template.confirmation]
+subject = "Confirm your email for CareSync"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset your CareSync password"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[auth.hook.password_verification_attempt]
+enabled = true
+uri = "pg-functions://postgres/app/hook_password_verification"
