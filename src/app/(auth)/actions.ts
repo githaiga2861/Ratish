@@ -23,10 +23,15 @@ export async function signIn(data: FormData): Promise<FormState> {
   return { redirectTo: safePath(data.get("next")) };
 }
 
-export async function signOut(reason?: "idle"): Promise<void> {
+/** Ends the session on this device. The caller decides where to go next. */
+export async function endSession(): Promise<void> {
   await (await supabase()).auth.signOut({ scope: "local" });
   (await cookies()).delete(WORKSPACE_COOKIE);
-  redirect(reason === "idle" ? "/login?reason=idle" : "/login");
+}
+
+export async function signOut(): Promise<void> {
+  await endSession();
+  redirect("/login");
 }
 
 export async function startEnrolment(): Promise<{ factorId: string; qr: string; secret: string } | { error: string }> {

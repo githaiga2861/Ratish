@@ -18,7 +18,7 @@ export default async function Mfa({ searchParams }: { searchParams: Promise<{ ne
       <h1 className="mb-2 text-2xl">{session.factorId ? "Enter your code" : "Set up two-step verification"}</h1>
       <p className="mb-6">{session.factorId ? "Open your authenticator app and enter the current CareSync code." : "Your role can see resident information, so it needs a second step at sign-in. You’ll use an authenticator app on your phone."}</p>
       {session.factorId ? <CodeForm factorId={session.factorId} next={next} submit="Continue" /> : <EnrolForm next={next} />}
-      <form action={signOut.bind(null, undefined)} className="mt-6"><Button type="submit" variant="quiet" className="-ml-4">Use a different account</Button></form>
+      <form action={signOut} className="mt-6"><Button type="submit" variant="quiet" className="-ml-4">Use a different account</Button></form>
     </>
   );
 }

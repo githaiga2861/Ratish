@@ -18,6 +18,6 @@ export default async function Invite({ searchParams }: { searchParams: Promise<{
   const session = (await getSession()) && (await requireUser(here));
   const title = <><h1 className="mb-2 text-2xl">Join {invite.organisation_name}</h1><p className="mb-6">You’re invited as {invite.role_name}, using {invite.email}.</p></>;
   if (!session) return <>{title}<InvitedAccountForm token={token} /><p className="mt-6 text-sm">Already have an account? <Link className={link} href={`/login?next=${encodeURIComponent(here)}`}>Sign in to join</Link></p></>;
-  if (session.user.email?.toLowerCase() !== invite.email) return <>{title}<p className="mb-4">You’re signed in as {session.user.email}. Sign out, then open the invitation again.</p><form action={signOut.bind(null, undefined)}><Button type="submit">Sign out</Button></form></>;
+  if (session.user.email?.toLowerCase() !== invite.email) return <>{title}<p className="mb-4">You’re signed in as {session.user.email}. Sign out, then open the invitation again.</p><form action={signOut}><Button type="submit">Sign out</Button></form></>;
   return <>{title}<JoinForm token={token} name={String(session.user.user_metadata.name ?? "")} /></>;
 }

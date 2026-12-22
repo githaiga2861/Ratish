@@ -49,7 +49,7 @@ export function Shell({ nav, workspace, workspaces, email, idleMinutes, children
           </nav>
           <div className="mt-auto border-t border-navy-700 px-2 pt-4">
             <p className="truncate text-xs text-slate-300" title={email}>{email}</p>
-            <form action={signOut.bind(null, undefined)}><button className="mt-1 flex min-h-10 items-center gap-2 text-sm font-medium hover:text-white"><LogOut size={16} aria-hidden />Sign out</button></form>
+            <form action={signOut}><button className="mt-1 flex min-h-10 items-center gap-2 text-sm font-medium hover:text-white"><LogOut size={16} aria-hidden />Sign out</button></form>
           </div>
         </div>
       </div>

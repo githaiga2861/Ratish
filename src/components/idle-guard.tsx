@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { signOut } from "@/app/(auth)/actions";
+import { endSession } from "@/app/(auth)/actions";
 import { hardNavigate } from "@/lib/navigate";
 import { Button } from "./ui";
 
@@ -26,7 +26,7 @@ export function IdleGuard({ minutes }: { minutes: number }) {
       if (idle > minutes * 60_000 && !leaving) {
         leaving = true;
         document.body.style.visibility = "hidden"; // clear the screen even if the network is down
-        signOut("idle").catch(() => hardNavigate("/login?reason=idle"));
+        endSession().catch(() => undefined).then(() => hardNavigate("/login?reason=idle"));
       }
     };
     touch();
