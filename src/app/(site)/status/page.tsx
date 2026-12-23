@@ -1,6 +1,7 @@
+import { Database, Globe, KeyRound } from "lucide-react";
 import type { Metadata } from "next";
-import { PageIntro, wrap } from "@/components/site/parts";
-import { Status, Table } from "@/components/ui";
+import { Card, Cards, PageIntro, wrap } from "@/components/site/parts";
+import { Status } from "@/components/ui";
 import { env } from "@/lib/env";
 import { formatTime } from "@/lib/util";
 export const metadata: Metadata = { title: "System status", robots: { index: false } };
@@ -14,5 +15,5 @@ async function reachable(path: string) {
 export default async function SystemStatus() {
   const [signIn, database] = await Promise.all([reachable("/auth/v1/health"), reachable("/rest/v1/")]);
   const now = new Date().toISOString();
-  return (<><PageIntro title={signIn && database ? "Everything is responding" : "Something isn’t responding"}>Checked just now, at {formatTime(now, "America/Los_Angeles")}.</PageIntro><div className={`${wrap} pb-20`}><Table label="System status" head={["Part", "Status"]}>{([["Website", true], ["Sign-in", signIn], ["Records", database]] as const).map(([n, ok]) => <tr key={n}><td>{n}</td><td><Status tone={ok ? "success" : "critical"}>{ok ? "Responding" : "Not responding"}</Status></td></tr>)}</Table></div></>);
+  return (<><PageIntro title={signIn && database ? "Everything is responding" : "Something isn’t responding"}>Checked just now, at {formatTime(now, "America/Los_Angeles")}.</PageIntro><div className={`${wrap} pb-20`}><Cards>{([["Website", true, Globe], ["Sign-in", signIn, KeyRound], ["Records", database, Database]] as const).map(([n, ok, icon]) => <Card key={n} icon={icon} tone={ok ? "teal" : "gold"} title={n} badge={<Status tone={ok ? "success" : "critical"}>{ok ? "Responding" : "Not responding"}</Status>} />)}</Cards></div></>);
 }

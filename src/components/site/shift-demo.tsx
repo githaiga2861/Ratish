@@ -20,10 +20,10 @@ export function ShiftDemo() {
   const record = (outcome: Outcome) => { setLog([...log, { id: current!.id, outcome }]); setRefusing(false); };
   const refused = log.filter((l) => l.outcome !== "Given");
   return (
-    <div className="grid overflow-hidden rounded-xl border border-slate-300 bg-white lg:grid-cols-[22rem_1fr]">
+    <div className="grid overflow-hidden rounded-3xl border border-slate-300 bg-white shadow-2xl shadow-navy-900/15 lg:grid-cols-[22rem_1fr]">
       <section aria-labelledby="demo-care" className="bg-navy-900 p-5 sm:p-6">
-        <h2 id="demo-care" className="mb-4 !text-base !font-medium text-slate-200">Caregiver’s phone</h2>
-        <div className="flex min-h-[21rem] flex-col rounded-lg bg-white p-5 text-[1.0625rem]">
+        <h3 id="demo-care" className="mb-4 text-center !text-base !font-medium text-slate-200">Caregiver’s phone</h3>
+        <div className="flex min-h-[21rem] flex-col rounded-lg bg-white p-5 text-center text-[1.0625rem]">
           {current ? (<>
             <p className="text-sm text-slate-600">8:00 AM med pass, {log.length + 1} of {doses.length}</p>
             <p className="mt-3 font-display text-2xl font-semibold text-navy-900">{current.who}</p>
@@ -42,22 +42,22 @@ export function ShiftDemo() {
         </div>
       </section>
       <section aria-labelledby="demo-office" className="p-5 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 id="demo-office" className="!text-base !font-medium text-slate-700">Administrator’s screen</h2><Status tone="info">Demo data</Status></div>
-        <dl className="grid grid-cols-3 divide-x divide-slate-200 border-y border-slate-200">
-          {[["Recorded", `${log.length} of ${doses.length}`], ["Refused", String(refused.length)], ["Still due", String(doses.length - log.length)]].map(([k, v]) => <div key={k} className="px-3 py-3 first:pl-0 sm:px-4"><dt className="text-sm text-slate-600">{k}</dt><dd className="font-display text-2xl font-semibold tabular-nums text-navy-900">{v}</dd></div>)}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h3 id="demo-office" className="!text-base !font-medium text-slate-700">Administrator’s screen</h3><Status tone="info">Demo data</Status></div>
+        <dl className="grid grid-cols-3 gap-3 text-center">
+          {[["Recorded", `${log.length} of ${doses.length}`], ["Refused", String(refused.length)], ["Still due", String(doses.length - log.length)]].map(([k, v]) => <div key={k} className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-3"><dt className="text-sm text-slate-600">{k}</dt><dd className="font-display text-2xl font-semibold tabular-nums text-navy-900">{v}</dd></div>)}
         </dl>
-        <ul className="divide-y divide-slate-200" aria-live="polite">
+        <ul className="mt-3 space-y-3" aria-live="polite">
           {doses.map((d) => {
             const done = log.find((l) => l.id === d.id);
             return (
-              <li key={d.id} className={clsx("flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 transition-colors", done && "text-navy-900")}>
+              <li key={d.id} className={clsx("flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border border-slate-200 px-4 py-3 transition-colors", done && "text-navy-900")}>
                 <span><span className="font-medium text-navy-900">{d.who}</span> <span className="text-slate-600">{d.drug}</span></span>
                 <span className="flex items-center gap-3">{done && <span className="text-sm text-slate-600">Lena O., {d.at}</span>}{!done ? <Status tone="neutral">Due 8:00 AM</Status> : done.outcome === "Given" ? <Status tone="success">Given</Status> : <Status tone="warning">Refused, {done.outcome.toLowerCase()}</Status>}</span>
               </li>
             );
           })}
         </ul>
-        <div className="mt-2 min-h-[4.5rem] rounded-md bg-slate-50 px-4 py-3 text-[0.9375rem]" aria-live="polite">
+        <div className="mt-3 min-h-[4.5rem] rounded-xl text-center bg-slate-50 px-4 py-3 text-[0.9375rem]" aria-live="polite">
           {refused.length > 0 ? <><strong className="font-semibold text-navy-900">Sent to the nurse:</strong> {refused.map((r) => `${doses.find((d) => d.id === r.id)!.who} refused (${r.outcome.toLowerCase()})`).join(", ")}. It is also in tonight’s handover.</>
             : log.length === doses.length ? "Every dose was given and recorded. Nothing to follow up."
             : "Record a dose on the phone and watch it arrive here."}

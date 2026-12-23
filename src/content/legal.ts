@@ -5,7 +5,7 @@ export const legal: LegalPage[] = [
     ["Who this covers", "These terms apply between [legal entity name] and the organization that opens a CareSync workspace. The person who accepts them confirms they can do so for that organization."],
     ["Your records", "Your organization owns the records it puts into CareSync. We use them only to provide the service, as our agreements allow and as the law requires."],
     ["Your responsibilities", "You decide who has access, keep sign-in details private, and check that what your team records is accurate. CareSync supports clinical work but does not replace professional judgment."],
-    ["Plans and payment", "Prices, billing periods and limits are shown before you pay. Our payment partner handles cards and tax, and its terms apply to the payment itself."],
+    ["Plans and payment", "Prices, billing periods and limits are shown before you pay. A free trial turns into the paid plan you chose when it ends, unless you cancel first. Plans renew automatically until canceled. Our payment partner handles cards and tax, and its terms apply to the payment itself."],
     ["If payment stops", "After a grace period your workspace becomes read-only. We don’t delete clinical records because of a missed payment, and you can export them."],
     ["Ending the agreement", "You can cancel at any time. We may suspend an account that puts others at risk, and will tell you why unless the law prevents it."],
     ["Liability and disputes", "[Attorney to complete: warranty, limits of liability, governing law and dispute process.]"]] },
@@ -22,7 +22,7 @@ export const legal: LegalPage[] = [
     ["What it covers", "Permitted uses, safeguards, reporting of incidents, subcontractors, access to records, and return or destruction of information at the end."],
     ["Request a copy", "Use the contact form and choose security as your topic. [Attorney to supply the agreement text.]"]] },
   { slug: "refunds", name: "Refund Policy", summary: "How cancellations and refunds work.", sections: [
-    ["Free trial", "The 30-day trial needs no card, so there is nothing to refund."],
+    ["Free trial", "A payment method is required to start the 30-day trial. Nothing is charged if you cancel before the trial ends. If you don’t cancel, the plan you chose starts and renews until you cancel."],
     ["Monthly plans", "Cancel at any time. The plan stays active until the end of the month you paid for."],
     ["Yearly plans", "[Decide the refund window for yearly plans, for example 30 days.]"],
     ["Billing mistakes", "If we charged you by mistake, we return the full amount."],

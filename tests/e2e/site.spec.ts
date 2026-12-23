@@ -4,8 +4,10 @@ import pg from "pg";
 import { adminUrl } from "../support/database.mjs";
 
 let errors: string[] = [];
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
   errors = [];
+  // The photos come from a site this test machine can't reach, so a blank picture stands in.
+  await page.route(/_next\/image\?url=https/, (r) => r.fulfill({ contentType: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg'/>" }));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   page.on("pageerror", (e) => errors.push(e.message));
 });
@@ -95,4 +97,15 @@ test("menus work by keyboard and on a phone", async ({ page }) => {
   await page.getByRole("banner").getByRole("link", { name: "Compliance" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Compliance" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
+});
+
+test("the trial terms and payment methods are clear before anyone signs up", async ({ page }) => {
+  for (const path of ["/", "/pricing", "/start-trial"]) {
+    await page.goto(path);
+    const main = page.getByRole("main");
+    await expect(main.getByText(/A payment method is required to start/).first()).toBeVisible();
+    await expect(main.getByText(/renews automatically at the price shown/).first()).toBeVisible();
+    for (const name of ["Visa", "Mastercard", "American Express", "Discover", "Apple Pay", "Google Pay", "PayPal"]) await expect(main.getByText(name, { exact: true }).first()).toBeVisible();
+    expect(await page.content()).not.toMatch(/no card|without a card/i);
+  }
 });

@@ -7,7 +7,7 @@ vi.mock("server-only", () => ({}));
 let P: typeof import("@/lib/paddle"), c: NonNullable<ReturnType<typeof import("@/lib/env").paddleEnv>>;
 const secret = "whsec";
 beforeAll(async () => {
-  for (const [k, v] of Object.entries({ PADDLE_ENV: "sandbox", PADDLE_CLIENT_TOKEN: "test_x", PADDLE_API_KEY: "k", PADDLE_WEBHOOK_SECRET: secret, PADDLE_PRICE_ESSENTIALS_MONTHLY: "pri_em", PADDLE_PRICE_ESSENTIALS_YEARLY: "pri_ey", PADDLE_PRICE_PROFESSIONAL_MONTHLY: "pri_pm", PADDLE_PRICE_PROFESSIONAL_YEARLY: "pri_py" })) vi.stubEnv(k, v);
+  for (const [k, v] of Object.entries({ PADDLE_ENV: "sandbox", PADDLE_CLIENT_TOKEN: "test_x", PADDLE_API_KEY: "k", PADDLE_WEBHOOK_SECRET: secret, PADDLE_PRICE_ESSENTIALS_MONTHLY: "pri_em", PADDLE_PRICE_ESSENTIALS_YEARLY: "pri_ey", PADDLE_PRICE_PROFESSIONAL_MONTHLY: "pri_pm", PADDLE_PRICE_PROFESSIONAL_YEARLY: "pri_py", PADDLE_TRIAL_ESSENTIALS_MONTHLY: "tri_em", PADDLE_TRIAL_ESSENTIALS_YEARLY: "tri_ey", PADDLE_TRIAL_PROFESSIONAL_MONTHLY: "tri_pm", PADDLE_TRIAL_PROFESSIONAL_YEARLY: "tri_py" })) vi.stubEnv(k, v);
   P = await import("@/lib/paddle");
   c = (await import("@/lib/env")).paddleEnv()!;
 });

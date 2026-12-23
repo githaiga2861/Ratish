@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Button, PageHeader } from "@/components/ui";
 import { LinkButton } from "@/components/ui/link-button";
-import { requireWorkspace } from "@/lib/session";
+import { requirePaymentMethod, requireWorkspace } from "@/lib/session";
 import { skipStep } from "../actions";
 import { FacilityForm } from "../facilities/form";
 import { MigrationForm, ResidentForm, ResidentImportForm } from "../residents/form";
@@ -18,6 +18,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   const { step } = await searchParams;
   const { db, workspace } = await requireWorkspace();
   if (workspace.role_key !== "org_admin") notFound();
+  await requirePaymentMethod();
   const org = workspace.organisation_id;
   const [state, details, places, hours] = await Promise.all([
     db.rpc("onboarding_state", { p_org: org }).single<OnboardingState>(),

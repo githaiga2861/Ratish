@@ -7,7 +7,7 @@ import { Alert } from "@/components/ui";
 import { Toast } from "@/components/ui/toast";
 import { permissions, requireWorkspace } from "@/lib/session";
 
-const SCHEMA = "20261224000900"; // change this with every migration
+const SCHEMA = "20261225001000"; // change this with every migration
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { session, workspace, workspaces, db } = await requireWorkspace();

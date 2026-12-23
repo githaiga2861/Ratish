@@ -13,11 +13,12 @@ const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(
 /** Proves that a checkout reference came from us, so nobody can attach a payment to someone else's organization. */
 export const checkoutReference = (c: Config, org: string) => hmac(c.PADDLE_WEBHOOK_SECRET, `caresync-checkout:${org}`);
 
-export function priceId(c: Config, plan: PaidPlan, period: Period): string {
+export function priceId(c: Config, plan: PaidPlan, period: Period, trial = false): string {
+  if (trial) return { essentials: { monthly: c.PADDLE_TRIAL_ESSENTIALS_MONTHLY, yearly: c.PADDLE_TRIAL_ESSENTIALS_YEARLY }, professional: { monthly: c.PADDLE_TRIAL_PROFESSIONAL_MONTHLY, yearly: c.PADDLE_TRIAL_PROFESSIONAL_YEARLY } }[plan][period];
   return { essentials: { monthly: c.PADDLE_PRICE_ESSENTIALS_MONTHLY, yearly: c.PADDLE_PRICE_ESSENTIALS_YEARLY }, professional: { monthly: c.PADDLE_PRICE_PROFESSIONAL_MONTHLY, yearly: c.PADDLE_PRICE_PROFESSIONAL_YEARLY } }[plan][period];
 }
 function planFor(c: Config, price: string | undefined): PaidPlan {
-  for (const plan of ["essentials", "professional"] as const) if (price === priceId(c, plan, "monthly") || price === priceId(c, plan, "yearly")) return plan;
+  for (const plan of ["essentials", "professional"] as const) for (const period of ["monthly", "yearly"] as const) for (const trial of [false, true]) if (price === priceId(c, plan, period, trial)) return plan;
   throw new Error("Paddle sent a price that isn't in the settings");
 }
 

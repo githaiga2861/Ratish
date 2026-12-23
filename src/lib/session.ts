@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { paddleEnv } from "./env";
 import { cache } from "react";
 import { supabase } from "./supabase/server";
 
@@ -75,3 +76,11 @@ export const permissions = cache(async () => {
   const { data } = await db.from("role_permissions").select("permission_key").eq("role_id", workspace.role_id);
   return new Set((data ?? []).map((p) => p.permission_key as string));
 });
+
+/** Once payments are switched on, a new organization adds a payment method before its trial starts. */
+export async function requirePaymentMethod() {
+  const { db, workspace } = await requireWorkspace();
+  if (workspace.role_key !== "org_admin" || workspace.is_demo || workspace.subscription_status !== "trialing" || !paddleEnv()) return;
+  const { data } = await db.from("subscriptions").select("paddle_subscription_id").eq("organisation_id", workspace.organisation_id).maybeSingle<{ paddle_subscription_id: string | null }>();
+  if (data && !data.paddle_subscription_id) redirect("/app/billing");
+}

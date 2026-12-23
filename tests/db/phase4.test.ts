@@ -251,6 +251,17 @@ describe("care plans and tasks (workflow 5)", () => {
       expect((await q("select title from shift_tasks($1)", [org])).rows).toEqual([{ title: "Help with an evening bath" }]);
       expect((await q("select version, status from care_plans order by 1")).rows).toEqual([{ version: 1, status: "superseded" }, { version: 2, status: "active" }]);
     }));
+  it("dates tasks, delegations and discharges by the home's clock, not the server's", () =>
+    as(db, user.manager, "aal2", async (q, root) => {
+      const zone = new Date().getUTCHours() < 12 ? "Etc/GMT+12" : "Pacific/Kiritimati"; // a place where it is another day right now
+      await root("update facilities set timezone=$1", [zone]);
+      const local = (await one(q, "select (now() at time zone $1)::date::text d", [zone])).d;
+      expect(local).not.toBe((await one(q, "select current_date::text d")).d);
+      await q("insert into tasks (organisation_id,facility_id,resident_id,title,shifts) values ($1,$2,null,'Check fridge','{day,evening,night}')", [org, f1]);
+      expect((await q("select title from shift_tasks($1)", [org])).rows).toEqual([{ title: "Check fridge" }]);
+      await q("update residents set status='discharged' where id=$1", [r.Rosa]);
+      expect((await one(q, "select discharged_on::text d from residents where id=$1", [r.Rosa])).d).toBe(local);
+    }));
   it("caregivers can't write plans or chart for residents who aren't theirs", () =>
     as(db, user.manager, "aal2", async (q) => {
       await q("insert into tasks (organisation_id,facility_id,resident_id,title,shifts) values ($1,$2,$3,'For Rosa','{day,evening,night}'),($1,$2,null,'Check fridge','{day,evening,night}')", [org, f1, r.Rosa]);

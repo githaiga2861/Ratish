@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
   experimental: { serverActions: { bodySizeLimit: "4mb" } }, // documents up to 3 MB
+  images: { remotePatterns: [new URL("https://images.pexels.com/photos/**")], minimumCacheTTL: 2678400 },
   headers: async () => [
     {
       source: "/(.*)",

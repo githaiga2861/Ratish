@@ -25,6 +25,11 @@ const paddle = z.object({
   PADDLE_PRICE_ESSENTIALS_YEARLY: z.string().min(1),
   PADDLE_PRICE_PROFESSIONAL_MONTHLY: z.string().min(1),
   PADDLE_PRICE_PROFESSIONAL_YEARLY: z.string().min(1),
+  // The same prices with a 30-day trial. Used once for each new organization.
+  PADDLE_TRIAL_ESSENTIALS_MONTHLY: z.string().min(1),
+  PADDLE_TRIAL_ESSENTIALS_YEARLY: z.string().min(1),
+  PADDLE_TRIAL_PROFESSIONAL_MONTHLY: z.string().min(1),
+  PADDLE_TRIAL_PROFESSIONAL_YEARLY: z.string().min(1),
   PADDLE_API_URL: z.url().optional(), // tests only
 }).superRefine((v, ctx) => {
   // A test token with live settings, or the reverse, would lose real payments quietly.

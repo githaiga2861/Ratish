@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Button, EmptyState, PageHeader, Status } from "@/components/ui";
-import { permissions, requireWorkspace } from "@/lib/session";
+import { permissions, requirePaymentMethod, requireWorkspace } from "@/lib/session";
 import { formatTime } from "@/lib/util";
 import { dismissChecklist } from "./actions";
 import { describe } from "./audit/describe";
@@ -15,6 +15,7 @@ export default async function Dashboard() {
   const { db, workspace } = await requireWorkspace();
   const org = workspace.organisation_id;
   if (workspace.role_key === "family_member") redirect("/app/family");
+  await requirePaymentMethod();
   const admin = workspace.role_key === "org_admin";
   const can = await permissions();
   const [summary, recent, home, setup, alerts, notes, today, gaps] = await Promise.all([

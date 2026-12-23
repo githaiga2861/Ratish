@@ -1,11 +1,12 @@
+import { ClipboardCheck, DoorOpen, Syringe } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { NewsletterForm } from "@/components/site/lead-forms";
-import { PageIntro, wrap } from "@/components/site/parts";
+import { Card, Cards, PageIntro, Section } from "@/components/site/parts";
 import { articles } from "@/content/articles";
 export const metadata: Metadata = { title: "Resources", description: "Plain guides to Washington care rules, with links to the official text." };
+const look = [[DoorOpen, "gold", "house"], [Syringe, "teal", "checkup"], [ClipboardCheck, "navy", "notes"]] as const;
 export default function Resources() {
-  return (<><PageIntro title="Plain guides to the rules you work with">Each guide links to the official text and shows when we last checked it.</PageIntro>
-    <div className={`${wrap} grid gap-14 pb-20 lg:grid-cols-[2fr_1fr]`}><ul className="divide-y divide-slate-200 border-y border-slate-200">{articles.map((a) => <li key={a.slug} className="py-6"><h2 className="text-xl"><Link className="underline-offset-4 hover:text-blue-600 hover:underline" href={`/resources/${a.slug}`}>{a.title}</Link></h2><p className="mt-1">{a.summary}</p></li>)}</ul>
-      <aside className="relative"><h2 className="mb-1 text-xl">New guides by email</h2><p className="mb-5">Only when we publish something useful.</p><NewsletterForm /></aside></div></>);
+  return (<><PageIntro title="Plain guides to the rules">Each guide links to the official text and shows when we last checked it.</PageIntro>
+    <Section look="mist" title="Guides"><Cards>{articles.map((a, i) => <Card key={a.slug} icon={look[i % 3]![0]} tone={look[i % 3]![1]} photo={look[i % 3]![2]} title={a.title} href={`/resources/${a.slug}`} action="Read the guide">{a.summary}</Card>)}</Cards></Section>
+    <Section title="New guides by email" lead="Only when we publish something useful."><div className="card3d relative mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-7"><NewsletterForm /></div></Section></>);
 }

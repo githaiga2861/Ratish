@@ -22,6 +22,9 @@ async function sql(text: string, params: unknown[] = []) {
 const mail = async (to: string) => ((await (await fetch("http://127.0.0.1:54329/__mail")).json()) as { to: string | string[]; subject: string; text: string }[]).filter((m) => [m.to].flat().includes(to));
 const confirmUrl = async (email: string, next: string) => `/auth/confirm?next=${next}&token_hash=${(await sql("select confirmation_token t from auth.users where email=$1", [email]))[0].t}&type=email`;
 const accessible = async (p: Page) => expect((await new AxeBuilder({ page: p }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.html}`)).toEqual([]);
+interface Opened { items: object[]; customData: { organisation_id: string; reference: string } }
+const fakePaddle = () => page.route("https://cdn.paddle.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: "window.Paddle={Environment:{set:e=>window.__env=e},Initialize:o=>window.__init=o,Checkout:{open:o=>window.__open=o}}" }));
+const opened = async () => { await expect.poll(() => page.evaluate(() => (window as unknown as { __open?: object }).__open)).toBeTruthy(); return page.evaluate(() => (window as unknown as { __open: Opened }).__open); };
 const paddle = (type: string, data: object, at = new Date()) => {
   const body = JSON.stringify({ event_id: `evt_${Math.random()}`, event_type: type, occurred_at: at.toISOString(), data });
   const ts = Math.floor(Date.now() / 1000);
@@ -37,6 +40,7 @@ test.beforeAll(async ({ browser }) => {
 test.afterEach(() => expect(errors.splice(0), "browser console must be clean").toEqual([]));
 
 test("a visitor signs up, confirms by email and turns on two-step verification", async () => {
+  await page.route(/_next\/image\?url=https/, (r) => r.fulfill({ contentType: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg'/>" })); // photos need the internet
   await page.goto("/");
   await page.getByRole("banner").getByRole("link", { name: "Start free trial" }).click();
   await page.waitForURL("/start-trial");
@@ -62,6 +66,22 @@ test("a visitor signs up, confirms by email and turns on two-step verification",
   secret = (await page.getByTestId("totp-secret").textContent())!;
   await page.getByLabel("6-digit code").fill(totp(secret));
   await page.getByRole("button", { name: /continue/i }).click();
+  await page.waitForURL(/\/app\/billing/); // a payment method comes before setup
+  await fakePaddle();
+  await expect(page.getByText("$0 due today")).toBeVisible();
+  await accessible(page);
+  const pay = page.getByRole("button", { name: "Add payment method" });
+  await expect(pay).toBeDisabled(); // not before agreeing to the renewal terms
+  await page.getByLabel(/I agree that my plan renews automatically/).check();
+  await pay.click();
+  const open = await opened();
+  expect(open).toMatchObject({ items: [{ priceId: "tri_pm", quantity: 1 }] });
+  const ends = new Date(Date.now() + 30 * 864e5).toISOString();
+  expect((await (await paddle("subscription.created", { id: "sub_0", status: "trialing", customer_id: "ctm_0", custom_data: open.customData, items: [{ quantity: 1, price: { id: "tri_pm" } }], current_billing_period: { ends_at: ends } })).json()).outcome).toBe("applied");
+  await page.goto("/app/billing?paid=1");
+  await expect(page.getByText("Your 30-day free trial has started.")).toBeVisible();
+  await expect(page.getByText("Trial ends and billing starts")).toBeVisible();
+  await page.getByRole("link", { name: "Continue setting up" }).click();
   await page.waitForURL(/\/app\/onboarding/);
   await expect(page.getByRole("heading", { name: "Organization details" })).toBeVisible();
   await page.waitForLoadState("networkidle");
@@ -158,14 +178,15 @@ test("an invited caregiver creates an account and joins, and only with that addr
 });
 
 test("upgrading opens Paddle with the right order, and the verified notice activates the plan", async () => {
-  await page.route("https://cdn.paddle.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: "window.Paddle={Environment:{set:e=>window.__env=e},Initialize:o=>window.__init=o,Checkout:{open:o=>window.__open=o}}" }));
+  await paddle("subscription.canceled", { id: "sub_0", status: "canceled", customer_id: "ctm_0", custom_data: null, items: [{ quantity: 1, price: { id: "tri_pm" } }] }); // coming back later: no second trial
+  await fakePaddle();
   await page.goto("/app/billing");
   await accessible(page);
   await page.getByLabel(/Yearly/).check();
   await expect(page.getByText("$990 a year, before tax")).toBeVisible();
+  await expect(page.getByText("Billing starts today")).toBeVisible();
   await page.getByRole("button", { name: "Continue to payment" }).click();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __open?: object }).__open)).toBeTruthy();
-  const open = await page.evaluate(() => (window as unknown as { __open: { items: object[]; customData: { organisation_id: string; reference: string } } }).__open);
+  const open = await opened();
   expect(open).toMatchObject({ items: [{ priceId: "pri_py", quantity: 1 }], customData: { organisation_id: org }, customer: { email: EMAIL } });
 
   const sub = { id: "sub_1", status: "active", customer_id: "ctm_1", custom_data: open.customData, items: [{ quantity: 1, price: { id: "pri_py" } }], current_billing_period: { ends_at: "2027-12-22T00:00:00Z" } };

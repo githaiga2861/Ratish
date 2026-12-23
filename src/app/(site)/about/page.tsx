@@ -1,16 +1,12 @@
+import { FileText, Lightbulb, Rocket } from "lucide-react";
 import type { Metadata } from "next";
-import { FinalCta, PageIntro, wrap } from "@/components/site/parts";
+import { Card, Cards, CheckCard, FinalCta, PageIntro, Section } from "@/components/site/parts";
 export const metadata: Metadata = { title: "About", description: "CareSync began inside a working Washington Adult Family Home." };
 export default function About() {
   return (<>
-    <PageIntro title="It started with one home’s own paperwork" />
-    <div className={`${wrap} grid gap-12 pb-20 lg:grid-cols-[2fr_1fr]`}>
-      <div className="max-w-prose space-y-5 text-lg leading-8">
-        <p>CareSync began in a working Adult Family Home in Washington. The team there needed progress notes, incident reports, care plans, receipts and nurse delegation in one place, so they built a portal and used it every day.</p>
-        <p>Daily use taught us what matters. A note must never disappear because the internet dropped. A receipt number has to be right the first time. A caregiver at the end of a long shift needs one clear button, not a menu.</p>
-        <p>CareSync takes those lessons and rebuilds them for any care organization. We begin with homes like ours, and add larger settings as each part proves itself.</p>
-      </div>
-      <aside><h2 className="mb-3 text-xl">What we hold to</h2><ul className="divide-y divide-slate-200 border-y border-slate-200">{["Only real numbers and real quotes on this site", "Clinical features reviewed by a qualified nurse before release", "Your records stay readable, whatever happens to your subscription", "If something isn’t finished, we say so"].map((x) => <li key={x} className="py-3">{x}</li>)}</ul></aside>
-    </div><FinalCta />
+    <PageIntro title="It started with one home’s own paperwork" photo="house">CareSync began in a working Adult Family Home in Washington.</PageIntro>
+    <Section title="Our story"><Cards><Card icon={FileText} photo="notes" title="The need">The team needed notes, incident reports, care plans, receipts and nurse delegation in one place. So they built a portal and used it every day.</Card><Card icon={Lightbulb} tone="gold" photo="tea" title="The lessons">A note must never disappear because the internet dropped. A tired caregiver needs one clear button, not a menu.</Card><Card icon={Rocket} tone="teal" photo="team" title="What’s next">CareSync rebuilds those lessons for any care organization. We begin with homes like ours and add larger settings as each part proves itself.</Card></Cards></Section>
+    <Section look="mist" title="What we hold to"><ul className="grid gap-4 sm:grid-cols-2">{["Only real numbers and real quotes on this site", "Clinical features reviewed by a qualified nurse before real use", "Your records stay readable, whatever happens to your subscription", "If something isn’t finished, we say so"].map((x) => <CheckCard key={x}>{x}</CheckCard>)}</ul></Section>
+    <FinalCta />
   </>);
 }

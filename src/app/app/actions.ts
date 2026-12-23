@@ -208,6 +208,7 @@ export async function prepareCheckout(input: { plan: string; period: string; fac
   const { data: sub } = await db.from("subscriptions").select("status, paddle_subscription_id").eq("organisation_id", org).maybeSingle<{ status: string; paddle_subscription_id: string | null }>();
   if (!sub) return { error: "You don’t have permission to change the plan." };
   if (sub.paddle_subscription_id && sub.status !== "canceled") return { error: "You already have a plan. Use Manage plan to change it." };
+  const trial = sub.status === "trialing" && !sub.paddle_subscription_id; // one trial for each organization
   const [{ data: places }, { data: people }] = await Promise.all([
     db.from("facilities").select("id").eq("organisation_id", org).is("archived_at", null).limit(1000),
     db.rpc("billing_residents", { p_org: org }),
@@ -219,7 +220,7 @@ export async function prepareCheckout(input: { plan: string; period: string; fac
   if (most > max) return { error: `One of your facilities has ${most} residents, and ${plans[p.data.plan].name} covers ${max}. Choose a larger plan.` };
   return {
     environment: config.PADDLE_ENV, token: config.PADDLE_CLIENT_TOKEN,
-    items: [{ priceId: priceId(config, p.data.plan, p.data.period), quantity: p.data.facilities }],
+    items: [{ priceId: priceId(config, p.data.plan, p.data.period, trial), quantity: p.data.facilities }],
     customData: { organisation_id: org, reference: checkoutReference(config, org) }, // no resident or staff information
     email: session.user.email ?? "", successUrl: `${env().APP_URL}/app/billing?paid=1`,
   };

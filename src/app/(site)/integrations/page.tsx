@@ -1,10 +1,12 @@
+import { CreditCard, FileSpreadsheet, KeyRound, MapPin, MessageSquareText, Pill, Printer, WalletCards } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageIntro, textLink, wrap } from "@/components/site/parts";
-import { Status, Table } from "@/components/ui";
+import { Card, Cards, FinalCta, PageIntro, Section, textLink } from "@/components/site/parts";
+import { Status } from "@/components/ui";
 import { integrations } from "@/content/site";
 export const metadata: Metadata = { title: "Integrations", description: "Which CareSync connections are available, in development and planned." };
-const tone = { Available: "success", "In development": "info", Planned: "neutral" } as const;
+const look = { Available: ["success", "teal"], "In development": ["info", "blue"], Planned: ["neutral", "navy"] } as const;
+const icons = [FileSpreadsheet, CreditCard, MessageSquareText, Printer, Pill, MapPin, WalletCards, KeyRound];
 export default function Integrations() {
-  return <><PageIntro title="What connects today, and what doesn’t yet">Nothing on this list is available yet. We’ll mark a connection as available only once a customer can use it.</PageIntro><div className={`${wrap} pb-20`}><Table label="Integrations" head={["Connection", "What it does", "Status"]}>{integrations.map((i) => <tr key={i.name}><td>{i.name}</td><td>{i.what}</td><td><Status tone={tone[i.status]}>{i.status}</Status></td></tr>)}</Table><p className="mt-6">Need something else? <Link className={textLink} href="/contact?topic=product">Tell us what you use</Link>.</p></div></>;
+  return <><PageIntro title="What connects with CareSync">We mark a connection as available only when a customer can use it.</PageIntro><Section look="mist" title="Connections" lead={<>Need something else? <Link className={textLink} href="/contact?topic=product">Tell us what you use</Link>.</>}><Cards>{integrations.map((i, n) => <Card key={i.name} icon={icons[n]!} tone={look[i.status][1]} title={i.name} badge={<Status tone={look[i.status][0]}>{i.status}</Status>}>{i.what}.</Card>)}</Cards></Section><FinalCta /></>;
 }
